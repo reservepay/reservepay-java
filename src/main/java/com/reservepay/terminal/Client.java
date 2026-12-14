@@ -187,15 +187,27 @@ public final class Client {
         /**
          * The display name of the bank
          */
-        String displayName
+        String displayName,
+        /**
+         * The lowest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no minimum. Hide the bank when the payment amount is below it. An amount within the range may still have no plan; `list-installment-plans` returns the exact plans.
+         */
+        @Nullable Double minAmount,
+        /**
+         * The highest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no maximum. Hide the bank when the payment amount is above it.
+         */
+        @Nullable Double maxAmount
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public BankAttributes(
             @com.fasterxml.jackson.annotation.JsonProperty("name") String name,
-            @com.fasterxml.jackson.annotation.JsonProperty("display_name") String displayName
+            @com.fasterxml.jackson.annotation.JsonProperty("display_name") String displayName,
+            @com.fasterxml.jackson.annotation.JsonProperty("min_amount") Double minAmount,
+            @com.fasterxml.jackson.annotation.JsonProperty("max_amount") Double maxAmount
         ) {
             this.name = name;
             this.displayName = displayName;
+            this.minAmount = minAmount;
+            this.maxAmount = maxAmount;
         }
     }
 
@@ -228,7 +240,7 @@ public final class Client {
          */
         List<String> requiredFields,
         /**
-         * The banks offering installment plans for this payment method and interest bearer. Always empty for payment methods that are not installments.
+         * The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
          */
         List<BankAttributes> banks
     ) {

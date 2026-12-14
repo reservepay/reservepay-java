@@ -67,7 +67,7 @@ public final class Client {
          */
         @Nullable String contactEmail,
         /**
-         * The mobile number for the contact. Either `contact_email` or `contact_mobile` must be provided. Dashes and spaces are accepted and will be stripped automatically.
+         * The mobile number for the contact. Either `contact_email` or `contact_mobile` must be provided. Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters.
          */
         @Nullable String contactMobile,
         /**
@@ -92,6 +92,535 @@ public final class Client {
             this.contactMobile = contactMobile;
             this.contactName = contactName;
             this.favorite = favorite;
+        }
+    }
+
+    /**
+     * AddContactInvoiceArgs holds the arguments for the add-contact-invoice endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record AddContactInvoiceArgs(
+        /**
+         * The ID of the contact to invoice.
+         */
+        String contactId,
+        /**
+         * The currency for the invoice. Supported currencies: THB, USD.
+         */
+        String currency,
+        /**
+         * The manual invoice number. Must be unique. Optional at this stage, but required for invoice finalization.
+         */
+        @Nullable String number,
+        /**
+         * The due date in YYYY-MM-DD format.
+         */
+        @Nullable String dueDate,
+        /**
+         * Array of adjustments: { label: string, percentage: float, behavior: 'add'|'deduct' }
+         */
+        @Nullable List<Object> adjustments,
+        /**
+         * Complete tax configuration: { type: 'VAT'|'WHT', rate: number }. VAT is added and WHT is deducted; both are non-inclusive.
+         */
+        @Nullable List<Object> taxes,
+        /**
+         * Whether to send the invoice to the contact automatically upon finalization. Defaults to true.
+         */
+        @Nullable Boolean autoSend
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public AddContactInvoiceArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<Object> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<Object> taxes,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") Boolean autoSend
+        ) {
+            this.contactId = contactId;
+            this.currency = currency;
+            this.number = number;
+            this.dueDate = dueDate;
+            this.adjustments = adjustments;
+            this.taxes = taxes;
+            this.autoSend = autoSend;
+        }
+    }
+
+    /**
+     * AddContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum AddContactInvoiceResultStatusChoice {
+        PENDING("pending"),
+        DUE("due"),
+        PAID("paid"),
+        CANCELLED("cancelled");
+
+        private final String wireValue;
+
+        AddContactInvoiceResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static AddContactInvoiceResultStatusChoice fromWireValue(String wireValue) {
+            for (AddContactInvoiceResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * AdjustmentAttributesBehaviorChoice is the closed set of legal values for "behavior".
+     */
+    public enum AdjustmentAttributesBehaviorChoice {
+        ADD("add"),
+        DEDUCT("deduct");
+
+        private final String wireValue;
+
+        AdjustmentAttributesBehaviorChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static AdjustmentAttributesBehaviorChoice fromWireValue(String wireValue) {
+            for (AdjustmentAttributesBehaviorChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * AdjustmentAttributes is the "adjustment" object definition.
+     */
+    public record AdjustmentAttributes(
+        /**
+         * The label or description of the adjustment.
+         */
+        String label,
+        /**
+         * The percentage value of the adjustment.
+         */
+        double percentage,
+        /**
+         * Whether the adjustment is added to or deducted from the amount.
+         */
+        AdjustmentAttributesBehaviorChoice behavior,
+        /**
+         * The calculated amount of the adjustment in subunits.
+         */
+        @Nullable Double amount
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public AdjustmentAttributes(
+            @com.fasterxml.jackson.annotation.JsonProperty("label") String label,
+            @com.fasterxml.jackson.annotation.JsonProperty("percentage") double percentage,
+            @com.fasterxml.jackson.annotation.JsonProperty("behavior") AdjustmentAttributesBehaviorChoice behavior,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") Double amount
+        ) {
+            this.label = label;
+            this.percentage = percentage;
+            this.behavior = behavior;
+            this.amount = amount;
+        }
+    }
+
+    /**
+     * ContactInvoiceLineAttributes is the "contact_invoice_line" object definition.
+     */
+    public record ContactInvoiceLineAttributes(
+        /**
+         * The unique identifier for the line item.
+         */
+        String invoiceLineId,
+        /**
+         * The description of the line item.
+         */
+        String description,
+        /**
+         * The quantity of the line item.
+         */
+        double quantity,
+        /**
+         * The unit price of the line item in subunits.
+         */
+        double unitPrice,
+        /**
+         * The total amount for this line item in subunits.
+         */
+        double amount
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public ContactInvoiceLineAttributes(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_line_id") String invoiceLineId,
+            @com.fasterxml.jackson.annotation.JsonProperty("description") String description,
+            @com.fasterxml.jackson.annotation.JsonProperty("quantity") double quantity,
+            @com.fasterxml.jackson.annotation.JsonProperty("unit_price") double unitPrice,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount
+        ) {
+            this.invoiceLineId = invoiceLineId;
+            this.description = description;
+            this.quantity = quantity;
+            this.unitPrice = unitPrice;
+            this.amount = amount;
+        }
+    }
+
+    /**
+     * ContactInvoiceTaxAttributesTypeChoice is the closed set of legal values for "type".
+     */
+    public enum ContactInvoiceTaxAttributesTypeChoice {
+        VAT("VAT"),
+        WHT("WHT");
+
+        private final String wireValue;
+
+        ContactInvoiceTaxAttributesTypeChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static ContactInvoiceTaxAttributesTypeChoice fromWireValue(String wireValue) {
+            for (ContactInvoiceTaxAttributesTypeChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * ContactInvoiceTaxAttributes is the "contact_invoice_tax" object definition.
+     */
+    public record ContactInvoiceTaxAttributes(
+        /**
+         * The supported tax type.
+         */
+        ContactInvoiceTaxAttributesTypeChoice type,
+        /**
+         * The tax rate in percentage.
+         */
+        double rate,
+        /**
+         * The calculated tax amount in subunits.
+         */
+        double amount
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public ContactInvoiceTaxAttributes(
+            @com.fasterxml.jackson.annotation.JsonProperty("type") ContactInvoiceTaxAttributesTypeChoice type,
+            @com.fasterxml.jackson.annotation.JsonProperty("rate") double rate,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount
+        ) {
+            this.type = type;
+            this.rate = rate;
+            this.amount = amount;
+        }
+    }
+
+    /**
+     * AddContactInvoiceResult is the result of the add-contact-invoice endpoint.
+     */
+    public record AddContactInvoiceResult(
+        /**
+         * The unique identifier for the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the contact associated with this invoice.
+         */
+        String contactId,
+        /**
+         * The manual invoice number.
+         */
+        @Nullable String number,
+        /**
+         * The current status of the invoice.
+         */
+        AddContactInvoiceResultStatusChoice status,
+        /**
+         * The 3-letter ISO currency code (e.g., 'THB').
+         */
+        String currency,
+        /**
+         * The date when the invoice is due in ISO 8601 format.
+         */
+        @Nullable String dueDate,
+        /**
+         * The sum of all line items before adjustments and taxes, in subunits.
+         */
+        double subtotal,
+        /**
+         * The amount after sequential adjustments but before parallel taxes, in subunits.
+         */
+        double amountBeforeVat,
+        /**
+         * The total amount to be paid, in subunits.
+         */
+        double amount,
+        /**
+         * The sequential adjustments applied to the subtotal.
+         */
+        List<AdjustmentAttributes> adjustments,
+        /**
+         * The snapshotted billing address (available after finalization).
+         */
+        @Nullable Map<String, Object> billingAddress,
+        /**
+         * The token for the hosted invoice page (available after finalization).
+         */
+        @Nullable String invoiceLinkToken,
+        /**
+         * Whether to automatically send the invoice upon finalization.
+         */
+        boolean autoSend,
+        /**
+         * When the invoice was last sent (Unix timestamp).
+         */
+        @Nullable Double lastSentAt,
+        /**
+         * How many times the invoice has been sent.
+         */
+        double sentCount,
+        /**
+         * The creation timestamp (Unix timestamp).
+         */
+        double createdAt,
+        /**
+         * The line items associated with this invoice.
+         */
+        List<ContactInvoiceLineAttributes> lines,
+        /**
+         * The parallel taxes applied to this invoice.
+         */
+        List<ContactInvoiceTaxAttributes> taxes
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public AddContactInvoiceResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") AddContactInvoiceResultStatusChoice status,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("subtotal") double subtotal,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_before_vat") double amountBeforeVat,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<AdjustmentAttributes> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("billing_address") Map<String, Object> billingAddress,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_link_token") String invoiceLinkToken,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") boolean autoSend,
+            @com.fasterxml.jackson.annotation.JsonProperty("last_sent_at") Double lastSentAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("sent_count") double sentCount,
+            @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("lines") List<ContactInvoiceLineAttributes> lines,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<ContactInvoiceTaxAttributes> taxes
+        ) {
+            this.invoiceId = invoiceId;
+            this.contactId = contactId;
+            this.number = number;
+            this.status = status;
+            this.currency = currency;
+            this.dueDate = dueDate;
+            this.subtotal = subtotal;
+            this.amountBeforeVat = amountBeforeVat;
+            this.amount = amount;
+            this.adjustments = adjustments;
+            this.billingAddress = billingAddress;
+            this.invoiceLinkToken = invoiceLinkToken;
+            this.autoSend = autoSend;
+            this.lastSentAt = lastSentAt;
+            this.sentCount = sentCount;
+            this.createdAt = createdAt;
+            this.lines = lines;
+            this.taxes = taxes;
+        }
+    }
+
+    /**
+     * AddContactInvoiceLineArgs holds the arguments for the add-contact-invoice-line endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record AddContactInvoiceLineArgs(
+        /**
+         * The ID of the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * Description of the item or service.
+         */
+        String description,
+        /**
+         * Quantity of the item.
+         */
+        double quantity,
+        /**
+         * Unit price in subunits.
+         */
+        double unitPrice
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public AddContactInvoiceLineArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("description") String description,
+            @com.fasterxml.jackson.annotation.JsonProperty("quantity") double quantity,
+            @com.fasterxml.jackson.annotation.JsonProperty("unit_price") double unitPrice
+        ) {
+            this.invoiceId = invoiceId;
+            this.description = description;
+            this.quantity = quantity;
+            this.unitPrice = unitPrice;
+        }
+    }
+
+    /**
+     * AddContactInvoiceLineResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum AddContactInvoiceLineResultStatusChoice {
+        PENDING("pending"),
+        DUE("due"),
+        PAID("paid"),
+        CANCELLED("cancelled");
+
+        private final String wireValue;
+
+        AddContactInvoiceLineResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static AddContactInvoiceLineResultStatusChoice fromWireValue(String wireValue) {
+            for (AddContactInvoiceLineResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * AddContactInvoiceLineResult is the result of the add-contact-invoice-line endpoint.
+     */
+    public record AddContactInvoiceLineResult(
+        /**
+         * The unique identifier for the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the contact associated with this invoice.
+         */
+        String contactId,
+        /**
+         * The manual invoice number.
+         */
+        @Nullable String number,
+        /**
+         * The current status of the invoice.
+         */
+        AddContactInvoiceLineResultStatusChoice status,
+        /**
+         * The 3-letter ISO currency code (e.g., 'THB').
+         */
+        String currency,
+        /**
+         * The date when the invoice is due in ISO 8601 format.
+         */
+        @Nullable String dueDate,
+        /**
+         * The sum of all line items before adjustments and taxes, in subunits.
+         */
+        double subtotal,
+        /**
+         * The amount after sequential adjustments but before parallel taxes, in subunits.
+         */
+        double amountBeforeVat,
+        /**
+         * The total amount to be paid, in subunits.
+         */
+        double amount,
+        /**
+         * The sequential adjustments applied to the subtotal.
+         */
+        List<AdjustmentAttributes> adjustments,
+        /**
+         * The snapshotted billing address (available after finalization).
+         */
+        @Nullable Map<String, Object> billingAddress,
+        /**
+         * The token for the hosted invoice page (available after finalization).
+         */
+        @Nullable String invoiceLinkToken,
+        /**
+         * Whether to automatically send the invoice upon finalization.
+         */
+        boolean autoSend,
+        /**
+         * When the invoice was last sent (Unix timestamp).
+         */
+        @Nullable Double lastSentAt,
+        /**
+         * How many times the invoice has been sent.
+         */
+        double sentCount,
+        /**
+         * The creation timestamp (Unix timestamp).
+         */
+        double createdAt,
+        /**
+         * The line items associated with this invoice.
+         */
+        List<ContactInvoiceLineAttributes> lines,
+        /**
+         * The parallel taxes applied to this invoice.
+         */
+        List<ContactInvoiceTaxAttributes> taxes
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public AddContactInvoiceLineResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") AddContactInvoiceLineResultStatusChoice status,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("subtotal") double subtotal,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_before_vat") double amountBeforeVat,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<AdjustmentAttributes> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("billing_address") Map<String, Object> billingAddress,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_link_token") String invoiceLinkToken,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") boolean autoSend,
+            @com.fasterxml.jackson.annotation.JsonProperty("last_sent_at") Double lastSentAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("sent_count") double sentCount,
+            @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("lines") List<ContactInvoiceLineAttributes> lines,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<ContactInvoiceTaxAttributes> taxes
+        ) {
+            this.invoiceId = invoiceId;
+            this.contactId = contactId;
+            this.number = number;
+            this.status = status;
+            this.currency = currency;
+            this.dueDate = dueDate;
+            this.subtotal = subtotal;
+            this.amountBeforeVat = amountBeforeVat;
+            this.amount = amount;
+            this.adjustments = adjustments;
+            this.billingAddress = billingAddress;
+            this.invoiceLinkToken = invoiceLinkToken;
+            this.autoSend = autoSend;
+            this.lastSentAt = lastSentAt;
+            this.sentCount = sentCount;
+            this.createdAt = createdAt;
+            this.lines = lines;
+            this.taxes = taxes;
         }
     }
 
@@ -335,6 +864,29 @@ public final class Client {
     }
 
     /**
+     * AddPaymentLinkArgsAmountTypeChoice is the closed set of legal values for "amount_type".
+     */
+    public enum AddPaymentLinkArgsAmountTypeChoice {
+        MERCHANT_ENTERED("merchant_entered"),
+        CUSTOMER_ENTERED("customer_entered");
+
+        private final String wireValue;
+
+        AddPaymentLinkArgsAmountTypeChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static AddPaymentLinkArgsAmountTypeChoice fromWireValue(String wireValue) {
+            for (AddPaymentLinkArgsAmountTypeChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
      * AddPaymentLinkArgsInterestBearerChoice is the closed set of legal values for "interest_bearer".
      */
     public enum AddPaymentLinkArgsInterestBearerChoice {
@@ -504,9 +1056,13 @@ public final class Client {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     public record AddPaymentLinkArgs(
         /**
-         * The amount to collect in subunits according to ISO 4217. E.g., 1000 for 10.00 THB. Or 500 for 500 JPY.
+         * The amount to collect in subunits according to ISO 4217. E.g., 1000 for 10.00 THB. Or 500 for 500 JPY. Required when `amount_type` is `merchant_entered`; must be omitted when it is `customer_entered`.
          */
-        double amount,
+        @Nullable Double amount,
+        /**
+         * Who enters the amount. `merchant_entered` uses `amount`; `customer_entered` lets the customer enter the amount on the checkout page. Defaults to `merchant_entered`.
+         */
+        @Nullable AddPaymentLinkArgsAmountTypeChoice amountType,
         /**
          * The 3-letter ISO 4217 currency code (e.g., 'USD'). Must be a supported currency.
          */
@@ -565,7 +1121,8 @@ public final class Client {
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public AddPaymentLinkArgs(
-            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") Double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_type") AddPaymentLinkArgsAmountTypeChoice amountType,
             @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
             @com.fasterxml.jackson.annotation.JsonProperty("interest_bearer") AddPaymentLinkArgsInterestBearerChoice interestBearer,
             @com.fasterxml.jackson.annotation.JsonProperty("description") String description,
@@ -581,6 +1138,7 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("installation_address_capture") AddPaymentLinkArgsInstallationAddressCaptureChoice installationAddressCapture
         ) {
             this.amount = amount;
+            this.amountType = amountType;
             this.currency = currency;
             this.interestBearer = interestBearer;
             this.description = description;
@@ -616,6 +1174,29 @@ public final class Client {
         @com.fasterxml.jackson.annotation.JsonCreator
         public static AddPaymentLinkResultStatusChoice fromWireValue(String wireValue) {
             for (AddPaymentLinkResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * AddPaymentLinkResultAmountTypeChoice is the closed set of legal values for "amount_type".
+     */
+    public enum AddPaymentLinkResultAmountTypeChoice {
+        MERCHANT_ENTERED("merchant_entered"),
+        CUSTOMER_ENTERED("customer_entered");
+
+        private final String wireValue;
+
+        AddPaymentLinkResultAmountTypeChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static AddPaymentLinkResultAmountTypeChoice fromWireValue(String wireValue) {
+            for (AddPaymentLinkResultAmountTypeChoice v : values()) {
                 if (v.wireValue.equals(wireValue)) return v;
             }
             throw new IllegalArgumentException("unknown value: " + wireValue);
@@ -900,9 +1481,13 @@ public final class Client {
          */
         AddPaymentLinkResultStatusChoice status,
         /**
-         * The amount of the payment link in subunits.
+         * The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
          */
-        double amount,
+        @Nullable Double amount,
+        /**
+         * Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page).
+         */
+        AddPaymentLinkResultAmountTypeChoice amountType,
         /**
          * The 3-letter ISO currency code.
          */
@@ -954,7 +1539,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("batch_id") String batchId,
             @com.fasterxml.jackson.annotation.JsonProperty("payment_link_url") String paymentLinkUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("status") AddPaymentLinkResultStatusChoice status,
-            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") Double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_type") AddPaymentLinkResultAmountTypeChoice amountType,
             @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
             @com.fasterxml.jackson.annotation.JsonProperty("interest_bearer") AddPaymentLinkResultInterestBearerChoice interestBearer,
             @com.fasterxml.jackson.annotation.JsonProperty("description") String description,
@@ -972,6 +1558,7 @@ public final class Client {
             this.paymentLinkUrl = paymentLinkUrl;
             this.status = status;
             this.amount = amount;
+            this.amountType = amountType;
             this.currency = currency;
             this.interestBearer = interestBearer;
             this.description = description;
@@ -1551,6 +2138,29 @@ public final class Client {
     }
 
     /**
+     * ClonePaymentLinkResultAmountTypeChoice is the closed set of legal values for "amount_type".
+     */
+    public enum ClonePaymentLinkResultAmountTypeChoice {
+        MERCHANT_ENTERED("merchant_entered"),
+        CUSTOMER_ENTERED("customer_entered");
+
+        private final String wireValue;
+
+        ClonePaymentLinkResultAmountTypeChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static ClonePaymentLinkResultAmountTypeChoice fromWireValue(String wireValue) {
+            for (ClonePaymentLinkResultAmountTypeChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
      * ClonePaymentLinkResultInterestBearerChoice is the closed set of legal values for "interest_bearer".
      */
     public enum ClonePaymentLinkResultInterestBearerChoice {
@@ -1594,9 +2204,13 @@ public final class Client {
          */
         ClonePaymentLinkResultStatusChoice status,
         /**
-         * The amount of the payment link in subunits.
+         * The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
          */
-        double amount,
+        @Nullable Double amount,
+        /**
+         * Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page).
+         */
+        ClonePaymentLinkResultAmountTypeChoice amountType,
         /**
          * The 3-letter ISO currency code.
          */
@@ -1648,7 +2262,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("batch_id") String batchId,
             @com.fasterxml.jackson.annotation.JsonProperty("payment_link_url") String paymentLinkUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("status") ClonePaymentLinkResultStatusChoice status,
-            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") Double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_type") ClonePaymentLinkResultAmountTypeChoice amountType,
             @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
             @com.fasterxml.jackson.annotation.JsonProperty("interest_bearer") ClonePaymentLinkResultInterestBearerChoice interestBearer,
             @com.fasterxml.jackson.annotation.JsonProperty("description") String description,
@@ -1666,6 +2281,7 @@ public final class Client {
             this.paymentLinkUrl = paymentLinkUrl;
             this.status = status;
             this.amount = amount;
+            this.amountType = amountType;
             this.currency = currency;
             this.interestBearer = interestBearer;
             this.description = description;
@@ -1828,6 +2444,168 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("webhook_id") String webhookId
         ) {
             this.webhookId = webhookId;
+        }
+    }
+
+    /**
+     * DuplicateContactInvoiceArgs holds the arguments for the duplicate-contact-invoice endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record DuplicateContactInvoiceArgs(
+        /**
+         * The ID of the contact invoice to duplicate.
+         */
+        String invoiceId
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public DuplicateContactInvoiceArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId
+        ) {
+            this.invoiceId = invoiceId;
+        }
+    }
+
+    /**
+     * DuplicateContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum DuplicateContactInvoiceResultStatusChoice {
+        PENDING("pending"),
+        DUE("due"),
+        PAID("paid"),
+        CANCELLED("cancelled");
+
+        private final String wireValue;
+
+        DuplicateContactInvoiceResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static DuplicateContactInvoiceResultStatusChoice fromWireValue(String wireValue) {
+            for (DuplicateContactInvoiceResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * DuplicateContactInvoiceResult is the result of the duplicate-contact-invoice endpoint.
+     */
+    public record DuplicateContactInvoiceResult(
+        /**
+         * The unique identifier for the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the contact associated with this invoice.
+         */
+        String contactId,
+        /**
+         * The manual invoice number.
+         */
+        @Nullable String number,
+        /**
+         * The current status of the invoice.
+         */
+        DuplicateContactInvoiceResultStatusChoice status,
+        /**
+         * The 3-letter ISO currency code (e.g., 'THB').
+         */
+        String currency,
+        /**
+         * The date when the invoice is due in ISO 8601 format.
+         */
+        @Nullable String dueDate,
+        /**
+         * The sum of all line items before adjustments and taxes, in subunits.
+         */
+        double subtotal,
+        /**
+         * The amount after sequential adjustments but before parallel taxes, in subunits.
+         */
+        double amountBeforeVat,
+        /**
+         * The total amount to be paid, in subunits.
+         */
+        double amount,
+        /**
+         * The sequential adjustments applied to the subtotal.
+         */
+        List<AdjustmentAttributes> adjustments,
+        /**
+         * The snapshotted billing address (available after finalization).
+         */
+        @Nullable Map<String, Object> billingAddress,
+        /**
+         * The token for the hosted invoice page (available after finalization).
+         */
+        @Nullable String invoiceLinkToken,
+        /**
+         * Whether to automatically send the invoice upon finalization.
+         */
+        boolean autoSend,
+        /**
+         * When the invoice was last sent (Unix timestamp).
+         */
+        @Nullable Double lastSentAt,
+        /**
+         * How many times the invoice has been sent.
+         */
+        double sentCount,
+        /**
+         * The creation timestamp (Unix timestamp).
+         */
+        double createdAt,
+        /**
+         * The line items associated with this invoice.
+         */
+        List<ContactInvoiceLineAttributes> lines,
+        /**
+         * The parallel taxes applied to this invoice.
+         */
+        List<ContactInvoiceTaxAttributes> taxes
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public DuplicateContactInvoiceResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") DuplicateContactInvoiceResultStatusChoice status,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("subtotal") double subtotal,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_before_vat") double amountBeforeVat,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<AdjustmentAttributes> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("billing_address") Map<String, Object> billingAddress,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_link_token") String invoiceLinkToken,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") boolean autoSend,
+            @com.fasterxml.jackson.annotation.JsonProperty("last_sent_at") Double lastSentAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("sent_count") double sentCount,
+            @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("lines") List<ContactInvoiceLineAttributes> lines,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<ContactInvoiceTaxAttributes> taxes
+        ) {
+            this.invoiceId = invoiceId;
+            this.contactId = contactId;
+            this.number = number;
+            this.status = status;
+            this.currency = currency;
+            this.dueDate = dueDate;
+            this.subtotal = subtotal;
+            this.amountBeforeVat = amountBeforeVat;
+            this.amount = amount;
+            this.adjustments = adjustments;
+            this.billingAddress = billingAddress;
+            this.invoiceLinkToken = invoiceLinkToken;
+            this.autoSend = autoSend;
+            this.lastSentAt = lastSentAt;
+            this.sentCount = sentCount;
+            this.createdAt = createdAt;
+            this.lines = lines;
+            this.taxes = taxes;
         }
     }
 
@@ -2381,6 +3159,29 @@ public final class Client {
     }
 
     /**
+     * PaymentLinkAttributesAmountTypeChoice is the closed set of legal values for "amount_type".
+     */
+    public enum PaymentLinkAttributesAmountTypeChoice {
+        MERCHANT_ENTERED("merchant_entered"),
+        CUSTOMER_ENTERED("customer_entered");
+
+        private final String wireValue;
+
+        PaymentLinkAttributesAmountTypeChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static PaymentLinkAttributesAmountTypeChoice fromWireValue(String wireValue) {
+            for (PaymentLinkAttributesAmountTypeChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
      * PaymentLinkAttributesInterestBearerChoice is the closed set of legal values for "interest_bearer".
      */
     public enum PaymentLinkAttributesInterestBearerChoice {
@@ -2424,9 +3225,13 @@ public final class Client {
          */
         PaymentLinkAttributesStatusChoice status,
         /**
-         * The amount of the payment link in subunits.
+         * The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
          */
-        double amount,
+        @Nullable Double amount,
+        /**
+         * Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page).
+         */
+        PaymentLinkAttributesAmountTypeChoice amountType,
         /**
          * The 3-letter ISO currency code.
          */
@@ -2478,7 +3283,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("batch_id") String batchId,
             @com.fasterxml.jackson.annotation.JsonProperty("payment_link_url") String paymentLinkUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("status") PaymentLinkAttributesStatusChoice status,
-            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") Double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_type") PaymentLinkAttributesAmountTypeChoice amountType,
             @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
             @com.fasterxml.jackson.annotation.JsonProperty("interest_bearer") PaymentLinkAttributesInterestBearerChoice interestBearer,
             @com.fasterxml.jackson.annotation.JsonProperty("description") String description,
@@ -2496,6 +3302,7 @@ public final class Client {
             this.paymentLinkUrl = paymentLinkUrl;
             this.status = status;
             this.amount = amount;
+            this.amountType = amountType;
             this.currency = currency;
             this.interestBearer = interestBearer;
             this.description = description;
@@ -2728,6 +3535,7 @@ public final class Client {
     public enum FeeAttributesKindChoice {
         BANK_ACCOUNT_VALIDATION("bank_account_validation"),
         COMMUNICATION("communication"),
+        CONTACT_INVOICE("contact_invoice"),
         DISPUTE("dispute"),
         INSTALLMENT("installment"),
         METADATA("metadata"),
@@ -3366,6 +4174,10 @@ public final class Client {
          */
         @Nullable String externalId,
         /**
+         * The ID of the batch that created this payout, if any.
+         */
+        @Nullable String batchId,
+        /**
          * The current status of the payout.
          */
         PayoutAttributesStatusChoice status,
@@ -3462,6 +4274,7 @@ public final class Client {
         public PayoutAttributes(
             @com.fasterxml.jackson.annotation.JsonProperty("payout_id") String payoutId,
             @com.fasterxml.jackson.annotation.JsonProperty("external_id") String externalId,
+            @com.fasterxml.jackson.annotation.JsonProperty("batch_id") String batchId,
             @com.fasterxml.jackson.annotation.JsonProperty("status") PayoutAttributesStatusChoice status,
             @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
             @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
@@ -3488,6 +4301,7 @@ public final class Client {
         ) {
             this.payoutId = payoutId;
             this.externalId = externalId;
+            this.batchId = batchId;
             this.status = status;
             this.amount = amount;
             this.currency = currency;
@@ -3927,6 +4741,168 @@ public final class Client {
     }
 
     /**
+     * FinalizeContactInvoiceArgs holds the arguments for the finalize-contact-invoice endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record FinalizeContactInvoiceArgs(
+        /**
+         * The ID of the contact invoice to finalize.
+         */
+        String invoiceId
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public FinalizeContactInvoiceArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId
+        ) {
+            this.invoiceId = invoiceId;
+        }
+    }
+
+    /**
+     * FinalizeContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum FinalizeContactInvoiceResultStatusChoice {
+        PENDING("pending"),
+        DUE("due"),
+        PAID("paid"),
+        CANCELLED("cancelled");
+
+        private final String wireValue;
+
+        FinalizeContactInvoiceResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static FinalizeContactInvoiceResultStatusChoice fromWireValue(String wireValue) {
+            for (FinalizeContactInvoiceResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * FinalizeContactInvoiceResult is the result of the finalize-contact-invoice endpoint.
+     */
+    public record FinalizeContactInvoiceResult(
+        /**
+         * The unique identifier for the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the contact associated with this invoice.
+         */
+        String contactId,
+        /**
+         * The manual invoice number.
+         */
+        @Nullable String number,
+        /**
+         * The current status of the invoice.
+         */
+        FinalizeContactInvoiceResultStatusChoice status,
+        /**
+         * The 3-letter ISO currency code (e.g., 'THB').
+         */
+        String currency,
+        /**
+         * The date when the invoice is due in ISO 8601 format.
+         */
+        @Nullable String dueDate,
+        /**
+         * The sum of all line items before adjustments and taxes, in subunits.
+         */
+        double subtotal,
+        /**
+         * The amount after sequential adjustments but before parallel taxes, in subunits.
+         */
+        double amountBeforeVat,
+        /**
+         * The total amount to be paid, in subunits.
+         */
+        double amount,
+        /**
+         * The sequential adjustments applied to the subtotal.
+         */
+        List<AdjustmentAttributes> adjustments,
+        /**
+         * The snapshotted billing address (available after finalization).
+         */
+        @Nullable Map<String, Object> billingAddress,
+        /**
+         * The token for the hosted invoice page (available after finalization).
+         */
+        @Nullable String invoiceLinkToken,
+        /**
+         * Whether to automatically send the invoice upon finalization.
+         */
+        boolean autoSend,
+        /**
+         * When the invoice was last sent (Unix timestamp).
+         */
+        @Nullable Double lastSentAt,
+        /**
+         * How many times the invoice has been sent.
+         */
+        double sentCount,
+        /**
+         * The creation timestamp (Unix timestamp).
+         */
+        double createdAt,
+        /**
+         * The line items associated with this invoice.
+         */
+        List<ContactInvoiceLineAttributes> lines,
+        /**
+         * The parallel taxes applied to this invoice.
+         */
+        List<ContactInvoiceTaxAttributes> taxes
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public FinalizeContactInvoiceResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") FinalizeContactInvoiceResultStatusChoice status,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("subtotal") double subtotal,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_before_vat") double amountBeforeVat,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<AdjustmentAttributes> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("billing_address") Map<String, Object> billingAddress,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_link_token") String invoiceLinkToken,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") boolean autoSend,
+            @com.fasterxml.jackson.annotation.JsonProperty("last_sent_at") Double lastSentAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("sent_count") double sentCount,
+            @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("lines") List<ContactInvoiceLineAttributes> lines,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<ContactInvoiceTaxAttributes> taxes
+        ) {
+            this.invoiceId = invoiceId;
+            this.contactId = contactId;
+            this.number = number;
+            this.status = status;
+            this.currency = currency;
+            this.dueDate = dueDate;
+            this.subtotal = subtotal;
+            this.amountBeforeVat = amountBeforeVat;
+            this.amount = amount;
+            this.adjustments = adjustments;
+            this.billingAddress = billingAddress;
+            this.invoiceLinkToken = invoiceLinkToken;
+            this.autoSend = autoSend;
+            this.lastSentAt = lastSentAt;
+            this.sentCount = sentCount;
+            this.createdAt = createdAt;
+            this.lines = lines;
+            this.taxes = taxes;
+        }
+    }
+
+    /**
      * FindBankAccountArgs holds the arguments for the find-bank-account endpoint.
      */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -4107,6 +5083,30 @@ public final class Client {
     }
 
     /**
+     * FindBatchResultAuthorizationStatusChoice is the closed set of legal values for "authorization_status".
+     */
+    public enum FindBatchResultAuthorizationStatusChoice {
+        REQUESTED("REQUESTED"),
+        APPROVED("APPROVED"),
+        REJECTED("REJECTED");
+
+        private final String wireValue;
+
+        FindBatchResultAuthorizationStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static FindBatchResultAuthorizationStatusChoice fromWireValue(String wireValue) {
+            for (FindBatchResultAuthorizationStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
      * FindBatchResult is the result of the find-batch endpoint.
      */
     public record FindBatchResult(
@@ -4141,7 +5141,11 @@ public final class Client {
         /**
          * True when any payout in this batch is still in the requested state.
          */
-        boolean awaitingAuthorization
+        boolean awaitingAuthorization,
+        /**
+         * Where approval of this batch's payouts stands. `REQUESTED` while any payout awaits a decision. Once none does, `APPROVED` when at least one payout was approved (a batch with both outcomes counts as approved), otherwise `REJECTED`. Null when no payout in the batch needed approval.
+         */
+        @Nullable FindBatchResultAuthorizationStatusChoice authorizationStatus
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public FindBatchResult(
@@ -4152,7 +5156,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("preview_url") String previewUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("error_message") String errorMessage,
             @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
-            @com.fasterxml.jackson.annotation.JsonProperty("awaiting_authorization") boolean awaitingAuthorization
+            @com.fasterxml.jackson.annotation.JsonProperty("awaiting_authorization") boolean awaitingAuthorization,
+            @com.fasterxml.jackson.annotation.JsonProperty("authorization_status") FindBatchResultAuthorizationStatusChoice authorizationStatus
         ) {
             this.batchId = batchId;
             this.type = type;
@@ -4162,6 +5167,7 @@ public final class Client {
             this.errorMessage = errorMessage;
             this.createdAt = createdAt;
             this.awaitingAuthorization = awaitingAuthorization;
+            this.authorizationStatus = authorizationStatus;
         }
     }
 
@@ -4429,6 +5435,168 @@ public final class Client {
             this.status = status;
             this.createdAt = createdAt;
             this.acceptedAt = acceptedAt;
+        }
+    }
+
+    /**
+     * FindContactInvoiceArgs holds the arguments for the find-contact-invoice endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record FindContactInvoiceArgs(
+        /**
+         * The ID of the contact invoice.
+         */
+        String invoiceId
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public FindContactInvoiceArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId
+        ) {
+            this.invoiceId = invoiceId;
+        }
+    }
+
+    /**
+     * FindContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum FindContactInvoiceResultStatusChoice {
+        PENDING("pending"),
+        DUE("due"),
+        PAID("paid"),
+        CANCELLED("cancelled");
+
+        private final String wireValue;
+
+        FindContactInvoiceResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static FindContactInvoiceResultStatusChoice fromWireValue(String wireValue) {
+            for (FindContactInvoiceResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * FindContactInvoiceResult is the result of the find-contact-invoice endpoint.
+     */
+    public record FindContactInvoiceResult(
+        /**
+         * The unique identifier for the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the contact associated with this invoice.
+         */
+        String contactId,
+        /**
+         * The manual invoice number.
+         */
+        @Nullable String number,
+        /**
+         * The current status of the invoice.
+         */
+        FindContactInvoiceResultStatusChoice status,
+        /**
+         * The 3-letter ISO currency code (e.g., 'THB').
+         */
+        String currency,
+        /**
+         * The date when the invoice is due in ISO 8601 format.
+         */
+        @Nullable String dueDate,
+        /**
+         * The sum of all line items before adjustments and taxes, in subunits.
+         */
+        double subtotal,
+        /**
+         * The amount after sequential adjustments but before parallel taxes, in subunits.
+         */
+        double amountBeforeVat,
+        /**
+         * The total amount to be paid, in subunits.
+         */
+        double amount,
+        /**
+         * The sequential adjustments applied to the subtotal.
+         */
+        List<AdjustmentAttributes> adjustments,
+        /**
+         * The snapshotted billing address (available after finalization).
+         */
+        @Nullable Map<String, Object> billingAddress,
+        /**
+         * The token for the hosted invoice page (available after finalization).
+         */
+        @Nullable String invoiceLinkToken,
+        /**
+         * Whether to automatically send the invoice upon finalization.
+         */
+        boolean autoSend,
+        /**
+         * When the invoice was last sent (Unix timestamp).
+         */
+        @Nullable Double lastSentAt,
+        /**
+         * How many times the invoice has been sent.
+         */
+        double sentCount,
+        /**
+         * The creation timestamp (Unix timestamp).
+         */
+        double createdAt,
+        /**
+         * The line items associated with this invoice.
+         */
+        List<ContactInvoiceLineAttributes> lines,
+        /**
+         * The parallel taxes applied to this invoice.
+         */
+        List<ContactInvoiceTaxAttributes> taxes
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public FindContactInvoiceResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") FindContactInvoiceResultStatusChoice status,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("subtotal") double subtotal,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_before_vat") double amountBeforeVat,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<AdjustmentAttributes> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("billing_address") Map<String, Object> billingAddress,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_link_token") String invoiceLinkToken,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") boolean autoSend,
+            @com.fasterxml.jackson.annotation.JsonProperty("last_sent_at") Double lastSentAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("sent_count") double sentCount,
+            @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("lines") List<ContactInvoiceLineAttributes> lines,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<ContactInvoiceTaxAttributes> taxes
+        ) {
+            this.invoiceId = invoiceId;
+            this.contactId = contactId;
+            this.number = number;
+            this.status = status;
+            this.currency = currency;
+            this.dueDate = dueDate;
+            this.subtotal = subtotal;
+            this.amountBeforeVat = amountBeforeVat;
+            this.amount = amount;
+            this.adjustments = adjustments;
+            this.billingAddress = billingAddress;
+            this.invoiceLinkToken = invoiceLinkToken;
+            this.autoSend = autoSend;
+            this.lastSentAt = lastSentAt;
+            this.sentCount = sentCount;
+            this.createdAt = createdAt;
+            this.lines = lines;
+            this.taxes = taxes;
         }
     }
 
@@ -5164,6 +6332,7 @@ public final class Client {
      */
     public enum FindKeyResultPermissionsChoice {
         AUTHORIZE_PAYOUT("authorize_payout"),
+        MANAGE_CONTACT_INVOICES("manage_contact_invoices"),
         MANAGE_CONTACTS("manage_contacts"),
         MANAGE_DEVELOPER_SETTINGS("manage_developer_settings"),
         MANAGE_DISPUTES("manage_disputes"),
@@ -5225,7 +6394,11 @@ public final class Client {
         /**
          * Permission tokens granted to this key.
          */
-        List<FindKeyResultPermissionsChoice> permissions
+        List<FindKeyResultPermissionsChoice> permissions,
+        /**
+         * IPv4 CIDR ranges the key may be used from. If empty, the key can be used from any IP address.
+         */
+        List<String> ipAllowlist
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public FindKeyResult(
@@ -5234,7 +6407,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("name") String name,
             @com.fasterxml.jackson.annotation.JsonProperty("revoked") boolean revoked,
             @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
-            @com.fasterxml.jackson.annotation.JsonProperty("permissions") List<FindKeyResultPermissionsChoice> permissions
+            @com.fasterxml.jackson.annotation.JsonProperty("permissions") List<FindKeyResultPermissionsChoice> permissions,
+            @com.fasterxml.jackson.annotation.JsonProperty("ip_allowlist") List<String> ipAllowlist
         ) {
             this.keyId = keyId;
             this.key = key;
@@ -5242,6 +6416,7 @@ public final class Client {
             this.revoked = revoked;
             this.createdAt = createdAt;
             this.permissions = permissions;
+            this.ipAllowlist = ipAllowlist;
         }
     }
 
@@ -5714,6 +6889,29 @@ public final class Client {
     }
 
     /**
+     * FindPaymentLinkResultAmountTypeChoice is the closed set of legal values for "amount_type".
+     */
+    public enum FindPaymentLinkResultAmountTypeChoice {
+        MERCHANT_ENTERED("merchant_entered"),
+        CUSTOMER_ENTERED("customer_entered");
+
+        private final String wireValue;
+
+        FindPaymentLinkResultAmountTypeChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static FindPaymentLinkResultAmountTypeChoice fromWireValue(String wireValue) {
+            for (FindPaymentLinkResultAmountTypeChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
      * FindPaymentLinkResultInterestBearerChoice is the closed set of legal values for "interest_bearer".
      */
     public enum FindPaymentLinkResultInterestBearerChoice {
@@ -5757,9 +6955,13 @@ public final class Client {
          */
         FindPaymentLinkResultStatusChoice status,
         /**
-         * The amount of the payment link in subunits.
+         * The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
          */
-        double amount,
+        @Nullable Double amount,
+        /**
+         * Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page).
+         */
+        FindPaymentLinkResultAmountTypeChoice amountType,
         /**
          * The 3-letter ISO currency code.
          */
@@ -5811,7 +7013,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("batch_id") String batchId,
             @com.fasterxml.jackson.annotation.JsonProperty("payment_link_url") String paymentLinkUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("status") FindPaymentLinkResultStatusChoice status,
-            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") Double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_type") FindPaymentLinkResultAmountTypeChoice amountType,
             @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
             @com.fasterxml.jackson.annotation.JsonProperty("interest_bearer") FindPaymentLinkResultInterestBearerChoice interestBearer,
             @com.fasterxml.jackson.annotation.JsonProperty("description") String description,
@@ -5829,6 +7032,7 @@ public final class Client {
             this.paymentLinkUrl = paymentLinkUrl;
             this.status = status;
             this.amount = amount;
+            this.amountType = amountType;
             this.currency = currency;
             this.interestBearer = interestBearer;
             this.description = description;
@@ -5924,6 +7128,10 @@ public final class Client {
          * The external ID of the payout.
          */
         @Nullable String externalId,
+        /**
+         * The ID of the batch that created this payout, if any.
+         */
+        @Nullable String batchId,
         /**
          * The current status of the payout.
          */
@@ -6021,6 +7229,7 @@ public final class Client {
         public FindPayoutResult(
             @com.fasterxml.jackson.annotation.JsonProperty("payout_id") String payoutId,
             @com.fasterxml.jackson.annotation.JsonProperty("external_id") String externalId,
+            @com.fasterxml.jackson.annotation.JsonProperty("batch_id") String batchId,
             @com.fasterxml.jackson.annotation.JsonProperty("status") FindPayoutResultStatusChoice status,
             @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
             @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
@@ -6047,6 +7256,7 @@ public final class Client {
         ) {
             this.payoutId = payoutId;
             this.externalId = externalId;
+            this.batchId = batchId;
             this.status = status;
             this.amount = amount;
             this.currency = currency;
@@ -7324,6 +8534,7 @@ public final class Client {
      */
     public enum ListActivityLogsArgsActivityTypeChoice {
         COMMUNICATION_CHANNEL_ACTIVATED("communication_channel_activated"),
+        COMMUNICATION_CHANNEL_CUSTOM_EMAIL_REQUESTED("communication_channel_custom_email_requested"),
         DISPUTE("dispute"),
         DISPUTE_CHALLENGED("dispute_challenged"),
         DISPUTE_CONCEDED("dispute_conceded"),
@@ -7385,6 +8596,7 @@ public final class Client {
          *
          * #### Individual Activities
          * * `communication_channel_activated`: A communication channel became active
+         * * `communication_channel_custom_email_requested`: A merchant requested a custom email sender
          * * `dispute_challenged`: The dispute is being challenged by the merchant.
          * * `dispute_conceded`: The merchant has conceded the dispute.
          * * `dispute_escalated`: The dispute has been escalated to the provider.
@@ -7459,6 +8671,7 @@ public final class Client {
      */
     public enum ActivityLogAttributesActivityTypeChoice {
         COMMUNICATION_CHANNEL_ACTIVATED("COMMUNICATION_CHANNEL_ACTIVATED"),
+        COMMUNICATION_CHANNEL_CUSTOM_EMAIL_REQUESTED("COMMUNICATION_CHANNEL_CUSTOM_EMAIL_REQUESTED"),
         DISPUTE_CHALLENGED("DISPUTE_CHALLENGED"),
         DISPUTE_CONCEDED("DISPUTE_CONCEDED"),
         DISPUTE_ESCALATED("DISPUTE_ESCALATED"),
@@ -7580,6 +8793,7 @@ public final class Client {
          *
          * #### Individual Activities
          * * `communication_channel_activated`: A communication channel became active
+         * * `communication_channel_custom_email_requested`: A merchant requested a custom email sender
          * * `dispute_challenged`: The dispute is being challenged by the merchant.
          * * `dispute_conceded`: The merchant has conceded the dispute.
          * * `dispute_escalated`: The dispute has been escalated to the provider.
@@ -7986,6 +9200,30 @@ public final class Client {
     }
 
     /**
+     * BatchAttributesAuthorizationStatusChoice is the closed set of legal values for "authorization_status".
+     */
+    public enum BatchAttributesAuthorizationStatusChoice {
+        REQUESTED("REQUESTED"),
+        APPROVED("APPROVED"),
+        REJECTED("REJECTED");
+
+        private final String wireValue;
+
+        BatchAttributesAuthorizationStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static BatchAttributesAuthorizationStatusChoice fromWireValue(String wireValue) {
+            for (BatchAttributesAuthorizationStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
      * BatchAttributes is the "batch" object definition.
      */
     public record BatchAttributes(
@@ -8020,7 +9258,11 @@ public final class Client {
         /**
          * True when any payout in this batch is still in the requested state.
          */
-        boolean awaitingAuthorization
+        boolean awaitingAuthorization,
+        /**
+         * Where approval of this batch's payouts stands. `REQUESTED` while any payout awaits a decision. Once none does, `APPROVED` when at least one payout was approved (a batch with both outcomes counts as approved), otherwise `REJECTED`. Null when no payout in the batch needed approval.
+         */
+        @Nullable BatchAttributesAuthorizationStatusChoice authorizationStatus
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public BatchAttributes(
@@ -8031,7 +9273,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("preview_url") String previewUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("error_message") String errorMessage,
             @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
-            @com.fasterxml.jackson.annotation.JsonProperty("awaiting_authorization") boolean awaitingAuthorization
+            @com.fasterxml.jackson.annotation.JsonProperty("awaiting_authorization") boolean awaitingAuthorization,
+            @com.fasterxml.jackson.annotation.JsonProperty("authorization_status") BatchAttributesAuthorizationStatusChoice authorizationStatus
         ) {
             this.batchId = batchId;
             this.type = type;
@@ -8041,6 +9284,7 @@ public final class Client {
             this.errorMessage = errorMessage;
             this.createdAt = createdAt;
             this.awaitingAuthorization = awaitingAuthorization;
+            this.authorizationStatus = authorizationStatus;
         }
     }
 
@@ -8135,7 +9379,7 @@ public final class Client {
          */
         @Nullable String senderName,
         /**
-         * Whether this channel is the active channel for its delivery.
+         * Whether this channel can be used to send. A merchant can have a default and a custom email channel active at the same time.
          */
         CommunicationChannelAttributesActiveChoice active,
         /**
@@ -8158,6 +9402,72 @@ public final class Client {
             this.senderName = senderName;
             this.active = active;
             this.status = status;
+        }
+    }
+
+    /**
+     * ListContactInvoicesArgs holds the arguments for the list-contact-invoices endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record ListContactInvoicesArgs(
+        /**
+         * Number of contact invoices to return per page.
+         */
+        @Nullable Double perPage,
+        /**
+         * Cursor for pagination - return contact invoices created before this invoice UID.
+         */
+        @Nullable String after,
+        /**
+         * Cursor for pagination - return contact invoices created after this invoice UID.
+         */
+        @Nullable String before
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public ListContactInvoicesArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("per_page") Double perPage,
+            @com.fasterxml.jackson.annotation.JsonProperty("after") String after,
+            @com.fasterxml.jackson.annotation.JsonProperty("before") String before
+        ) {
+            this.perPage = perPage;
+            this.after = after;
+            this.before = before;
+        }
+    }
+
+    /**
+     * ListContactInvoicesByContactArgs holds the arguments for the list-contact-invoices-by-contact endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record ListContactInvoicesByContactArgs(
+        /**
+         * The ID of the contact.
+         */
+        String contactId,
+        /**
+         * Number of contact invoices to return per page.
+         */
+        @Nullable Double perPage,
+        /**
+         * Cursor for pagination - return contact invoices created after this invoice UID.
+         */
+        @Nullable String after,
+        /**
+         * Cursor for pagination - return contact invoices created before this invoice UID.
+         */
+        @Nullable String before
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public ListContactInvoicesByContactArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("per_page") Double perPage,
+            @com.fasterxml.jackson.annotation.JsonProperty("after") String after,
+            @com.fasterxml.jackson.annotation.JsonProperty("before") String before
+        ) {
+            this.contactId = contactId;
+            this.perPage = perPage;
+            this.after = after;
+            this.before = before;
         }
     }
 
@@ -8834,6 +10144,7 @@ public final class Client {
      */
     public enum KeyAttributesPermissionsChoice {
         AUTHORIZE_PAYOUT("authorize_payout"),
+        MANAGE_CONTACT_INVOICES("manage_contact_invoices"),
         MANAGE_CONTACTS("manage_contacts"),
         MANAGE_DEVELOPER_SETTINGS("manage_developer_settings"),
         MANAGE_DISPUTES("manage_disputes"),
@@ -8895,7 +10206,11 @@ public final class Client {
         /**
          * Permission tokens granted to this key.
          */
-        List<KeyAttributesPermissionsChoice> permissions
+        List<KeyAttributesPermissionsChoice> permissions,
+        /**
+         * IPv4 CIDR ranges the key may be used from. If empty, the key can be used from any IP address.
+         */
+        List<String> ipAllowlist
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public KeyAttributes(
@@ -8904,7 +10219,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("name") String name,
             @com.fasterxml.jackson.annotation.JsonProperty("revoked") boolean revoked,
             @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
-            @com.fasterxml.jackson.annotation.JsonProperty("permissions") List<KeyAttributesPermissionsChoice> permissions
+            @com.fasterxml.jackson.annotation.JsonProperty("permissions") List<KeyAttributesPermissionsChoice> permissions,
+            @com.fasterxml.jackson.annotation.JsonProperty("ip_allowlist") List<String> ipAllowlist
         ) {
             this.keyId = keyId;
             this.key = key;
@@ -8912,6 +10228,7 @@ public final class Client {
             this.revoked = revoked;
             this.createdAt = createdAt;
             this.permissions = permissions;
+            this.ipAllowlist = ipAllowlist;
         }
     }
 
@@ -10053,6 +11370,7 @@ public final class Client {
         PLAN("PLAN"),
         PAYOUT("PAYOUT"),
         REFUND("REFUND"),
+        CONTACT_INVOICE("CONTACT_INVOICE"),
         METADATA("METADATA"),
         VIRTUAL_ACCOUNT("VIRTUAL_ACCOUNT"),
         BANK_ACCOUNT_VALIDATION("BANK_ACCOUNT_VALIDATION"),
@@ -10430,7 +11748,8 @@ public final class Client {
         MANAGE_PLAN("manage_plan"),
         MANAGE_DEVELOPER_SETTINGS("manage_developer_settings"),
         MANAGE_TERMINALS("manage_terminals"),
-        MANAGE_DISPUTES("manage_disputes");
+        MANAGE_DISPUTES("manage_disputes"),
+        MANAGE_CONTACT_INVOICES("manage_contact_invoices");
 
         private final String wireValue;
 
@@ -11461,6 +12780,192 @@ public final class Client {
     }
 
     /**
+     * RemoveContactInvoiceArgs holds the arguments for the remove-contact-invoice endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record RemoveContactInvoiceArgs(
+        /**
+         * The ID of the contact invoice to remove.
+         */
+        String invoiceId
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public RemoveContactInvoiceArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId
+        ) {
+            this.invoiceId = invoiceId;
+        }
+    }
+
+    /**
+     * RemoveContactInvoiceLineArgs holds the arguments for the remove-contact-invoice-line endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record RemoveContactInvoiceLineArgs(
+        /**
+         * The ID of the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the line item to remove.
+         */
+        String invoiceLineId
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public RemoveContactInvoiceLineArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_line_id") String invoiceLineId
+        ) {
+            this.invoiceId = invoiceId;
+            this.invoiceLineId = invoiceLineId;
+        }
+    }
+
+    /**
+     * RemoveContactInvoiceLineResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum RemoveContactInvoiceLineResultStatusChoice {
+        PENDING("pending"),
+        DUE("due"),
+        PAID("paid"),
+        CANCELLED("cancelled");
+
+        private final String wireValue;
+
+        RemoveContactInvoiceLineResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static RemoveContactInvoiceLineResultStatusChoice fromWireValue(String wireValue) {
+            for (RemoveContactInvoiceLineResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * RemoveContactInvoiceLineResult is the result of the remove-contact-invoice-line endpoint.
+     */
+    public record RemoveContactInvoiceLineResult(
+        /**
+         * The unique identifier for the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the contact associated with this invoice.
+         */
+        String contactId,
+        /**
+         * The manual invoice number.
+         */
+        @Nullable String number,
+        /**
+         * The current status of the invoice.
+         */
+        RemoveContactInvoiceLineResultStatusChoice status,
+        /**
+         * The 3-letter ISO currency code (e.g., 'THB').
+         */
+        String currency,
+        /**
+         * The date when the invoice is due in ISO 8601 format.
+         */
+        @Nullable String dueDate,
+        /**
+         * The sum of all line items before adjustments and taxes, in subunits.
+         */
+        double subtotal,
+        /**
+         * The amount after sequential adjustments but before parallel taxes, in subunits.
+         */
+        double amountBeforeVat,
+        /**
+         * The total amount to be paid, in subunits.
+         */
+        double amount,
+        /**
+         * The sequential adjustments applied to the subtotal.
+         */
+        List<AdjustmentAttributes> adjustments,
+        /**
+         * The snapshotted billing address (available after finalization).
+         */
+        @Nullable Map<String, Object> billingAddress,
+        /**
+         * The token for the hosted invoice page (available after finalization).
+         */
+        @Nullable String invoiceLinkToken,
+        /**
+         * Whether to automatically send the invoice upon finalization.
+         */
+        boolean autoSend,
+        /**
+         * When the invoice was last sent (Unix timestamp).
+         */
+        @Nullable Double lastSentAt,
+        /**
+         * How many times the invoice has been sent.
+         */
+        double sentCount,
+        /**
+         * The creation timestamp (Unix timestamp).
+         */
+        double createdAt,
+        /**
+         * The line items associated with this invoice.
+         */
+        List<ContactInvoiceLineAttributes> lines,
+        /**
+         * The parallel taxes applied to this invoice.
+         */
+        List<ContactInvoiceTaxAttributes> taxes
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public RemoveContactInvoiceLineResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") RemoveContactInvoiceLineResultStatusChoice status,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("subtotal") double subtotal,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_before_vat") double amountBeforeVat,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<AdjustmentAttributes> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("billing_address") Map<String, Object> billingAddress,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_link_token") String invoiceLinkToken,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") boolean autoSend,
+            @com.fasterxml.jackson.annotation.JsonProperty("last_sent_at") Double lastSentAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("sent_count") double sentCount,
+            @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("lines") List<ContactInvoiceLineAttributes> lines,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<ContactInvoiceTaxAttributes> taxes
+        ) {
+            this.invoiceId = invoiceId;
+            this.contactId = contactId;
+            this.number = number;
+            this.status = status;
+            this.currency = currency;
+            this.dueDate = dueDate;
+            this.subtotal = subtotal;
+            this.amountBeforeVat = amountBeforeVat;
+            this.amount = amount;
+            this.adjustments = adjustments;
+            this.billingAddress = billingAddress;
+            this.invoiceLinkToken = invoiceLinkToken;
+            this.autoSend = autoSend;
+            this.lastSentAt = lastSentAt;
+            this.sentCount = sentCount;
+            this.createdAt = createdAt;
+            this.lines = lines;
+            this.taxes = taxes;
+        }
+    }
+
+    /**
      * RemoveFromMetadataSetArgs holds the arguments for the remove-from-metadata-set endpoint.
      */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -11635,6 +13140,141 @@ public final class Client {
     }
 
     /**
+     * RequestCommunicationChannelArgs holds the arguments for the request-communication-channel endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record RequestCommunicationChannelArgs(
+        /**
+         * The sender address, including its domain.
+         */
+        String email
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public RequestCommunicationChannelArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("email") String email
+        ) {
+            this.email = email;
+        }
+    }
+
+    /**
+     * RequestCommunicationChannelResultDeliveryChoice is the closed set of legal values for "delivery".
+     */
+    public enum RequestCommunicationChannelResultDeliveryChoice {
+        EMAIL("email"),
+        SMS("sms");
+
+        private final String wireValue;
+
+        RequestCommunicationChannelResultDeliveryChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static RequestCommunicationChannelResultDeliveryChoice fromWireValue(String wireValue) {
+            for (RequestCommunicationChannelResultDeliveryChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * RequestCommunicationChannelResultActiveChoice is the closed set of legal values for "active".
+     */
+    public enum RequestCommunicationChannelResultActiveChoice {
+        TRUE(true),
+        FALSE(false);
+
+        private final Boolean wireValue;
+
+        RequestCommunicationChannelResultActiveChoice(Boolean wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public Boolean toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static RequestCommunicationChannelResultActiveChoice fromWireValue(Boolean wireValue) {
+            for (RequestCommunicationChannelResultActiveChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * RequestCommunicationChannelResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum RequestCommunicationChannelResultStatusChoice {
+        ACTIVE("active"),
+        PENDING_SETUP("pending_setup"),
+        INACTIVE("inactive");
+
+        private final String wireValue;
+
+        RequestCommunicationChannelResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static RequestCommunicationChannelResultStatusChoice fromWireValue(String wireValue) {
+            for (RequestCommunicationChannelResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * RequestCommunicationChannelResult is the result of the request-communication-channel endpoint.
+     */
+    public record RequestCommunicationChannelResult(
+        /**
+         * The ID of the communication channel.
+         */
+        String communicationChannelId,
+        /**
+         * How messages are delivered on this channel.
+         */
+        RequestCommunicationChannelResultDeliveryChoice delivery,
+        /**
+         * The from-address for an email channel. Null for SMS.
+         */
+        @Nullable String email,
+        /**
+         * The sender name for an SMS channel. Null for email.
+         */
+        @Nullable String senderName,
+        /**
+         * Whether this channel can be used to send. A merchant can have a default and a custom email channel active at the same time.
+         */
+        RequestCommunicationChannelResultActiveChoice active,
+        /**
+         * The channel status. Custom email stays `pending_setup` until setup is confirmed.
+         */
+        RequestCommunicationChannelResultStatusChoice status
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public RequestCommunicationChannelResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("communication_channel_id") String communicationChannelId,
+            @com.fasterxml.jackson.annotation.JsonProperty("delivery") RequestCommunicationChannelResultDeliveryChoice delivery,
+            @com.fasterxml.jackson.annotation.JsonProperty("email") String email,
+            @com.fasterxml.jackson.annotation.JsonProperty("sender_name") String senderName,
+            @com.fasterxml.jackson.annotation.JsonProperty("active") RequestCommunicationChannelResultActiveChoice active,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") RequestCommunicationChannelResultStatusChoice status
+        ) {
+            this.communicationChannelId = communicationChannelId;
+            this.delivery = delivery;
+            this.email = email;
+            this.senderName = senderName;
+            this.active = active;
+            this.status = status;
+        }
+    }
+
+    /**
      * RequestPaymentArgs holds the arguments for the request-payment endpoint.
      */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -11744,6 +13384,168 @@ public final class Client {
             this.customerMobile = customerMobile;
             this.customerName = customerName;
             this.saveCard = saveCard;
+        }
+    }
+
+    /**
+     * ResendContactInvoiceArgs holds the arguments for the resend-contact-invoice endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record ResendContactInvoiceArgs(
+        /**
+         * The ID of the contact invoice to resend.
+         */
+        String invoiceId
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public ResendContactInvoiceArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId
+        ) {
+            this.invoiceId = invoiceId;
+        }
+    }
+
+    /**
+     * ResendContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum ResendContactInvoiceResultStatusChoice {
+        PENDING("pending"),
+        DUE("due"),
+        PAID("paid"),
+        CANCELLED("cancelled");
+
+        private final String wireValue;
+
+        ResendContactInvoiceResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static ResendContactInvoiceResultStatusChoice fromWireValue(String wireValue) {
+            for (ResendContactInvoiceResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * ResendContactInvoiceResult is the result of the resend-contact-invoice endpoint.
+     */
+    public record ResendContactInvoiceResult(
+        /**
+         * The unique identifier for the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the contact associated with this invoice.
+         */
+        String contactId,
+        /**
+         * The manual invoice number.
+         */
+        @Nullable String number,
+        /**
+         * The current status of the invoice.
+         */
+        ResendContactInvoiceResultStatusChoice status,
+        /**
+         * The 3-letter ISO currency code (e.g., 'THB').
+         */
+        String currency,
+        /**
+         * The date when the invoice is due in ISO 8601 format.
+         */
+        @Nullable String dueDate,
+        /**
+         * The sum of all line items before adjustments and taxes, in subunits.
+         */
+        double subtotal,
+        /**
+         * The amount after sequential adjustments but before parallel taxes, in subunits.
+         */
+        double amountBeforeVat,
+        /**
+         * The total amount to be paid, in subunits.
+         */
+        double amount,
+        /**
+         * The sequential adjustments applied to the subtotal.
+         */
+        List<AdjustmentAttributes> adjustments,
+        /**
+         * The snapshotted billing address (available after finalization).
+         */
+        @Nullable Map<String, Object> billingAddress,
+        /**
+         * The token for the hosted invoice page (available after finalization).
+         */
+        @Nullable String invoiceLinkToken,
+        /**
+         * Whether to automatically send the invoice upon finalization.
+         */
+        boolean autoSend,
+        /**
+         * When the invoice was last sent (Unix timestamp).
+         */
+        @Nullable Double lastSentAt,
+        /**
+         * How many times the invoice has been sent.
+         */
+        double sentCount,
+        /**
+         * The creation timestamp (Unix timestamp).
+         */
+        double createdAt,
+        /**
+         * The line items associated with this invoice.
+         */
+        List<ContactInvoiceLineAttributes> lines,
+        /**
+         * The parallel taxes applied to this invoice.
+         */
+        List<ContactInvoiceTaxAttributes> taxes
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public ResendContactInvoiceResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") ResendContactInvoiceResultStatusChoice status,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("subtotal") double subtotal,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_before_vat") double amountBeforeVat,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<AdjustmentAttributes> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("billing_address") Map<String, Object> billingAddress,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_link_token") String invoiceLinkToken,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") boolean autoSend,
+            @com.fasterxml.jackson.annotation.JsonProperty("last_sent_at") Double lastSentAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("sent_count") double sentCount,
+            @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("lines") List<ContactInvoiceLineAttributes> lines,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<ContactInvoiceTaxAttributes> taxes
+        ) {
+            this.invoiceId = invoiceId;
+            this.contactId = contactId;
+            this.number = number;
+            this.status = status;
+            this.currency = currency;
+            this.dueDate = dueDate;
+            this.subtotal = subtotal;
+            this.amountBeforeVat = amountBeforeVat;
+            this.amount = amount;
+            this.adjustments = adjustments;
+            this.billingAddress = billingAddress;
+            this.invoiceLinkToken = invoiceLinkToken;
+            this.autoSend = autoSend;
+            this.lastSentAt = lastSentAt;
+            this.sentCount = sentCount;
+            this.createdAt = createdAt;
+            this.lines = lines;
+            this.taxes = taxes;
         }
     }
 
@@ -12335,6 +14137,10 @@ public final class Client {
          */
         @Nullable String externalId,
         /**
+         * Whether the payment from this checkout is captured automatically. Installments and other payment methods that do not support authorization are always captured.
+         */
+        boolean capture,
+        /**
          * The URL where the customer will be redirected to make payment
          */
         String redirectUrl,
@@ -12355,6 +14161,7 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("customer_mobile") String customerMobile,
             @com.fasterxml.jackson.annotation.JsonProperty("customer_name") String customerName,
             @com.fasterxml.jackson.annotation.JsonProperty("external_id") String externalId,
+            @com.fasterxml.jackson.annotation.JsonProperty("capture") boolean capture,
             @com.fasterxml.jackson.annotation.JsonProperty("redirect_url") String redirectUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("payment_id") String paymentId
         ) {
@@ -12368,6 +14175,7 @@ public final class Client {
             this.customerMobile = customerMobile;
             this.customerName = customerName;
             this.externalId = externalId;
+            this.capture = capture;
             this.redirectUrl = redirectUrl;
             this.paymentId = paymentId;
         }
@@ -14629,7 +16437,7 @@ public final class Client {
         /**
          * The recipient's mobile number for PromptPay payouts. Required when `payout_method` is `mobile_number`.
          * Accepts local format (e.g. `0812223333`) or E.164 format (e.g. `+66812223333`).
-         * Dashes and spaces are accepted and will be stripped automatically (e.g. `081-222-3333`).
+         * Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters (e.g. `081-222-3333`).
          * If no country prefix is provided, it is inferred from the provider's country.
          */
         @Nullable String mobileNumber,
@@ -14652,7 +16460,7 @@ public final class Client {
          */
         String amount,
         /**
-         * The recipient's mobile number. If provided and `update_contact` is true (the default), the contact's mobile number is updated to this value. Dashes and spaces are accepted and will be stripped automatically.
+         * The recipient's mobile number. If provided and `update_contact` is true (the default), the contact's mobile number is updated to this value. Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters.
          */
         @Nullable String recipientMobile,
         /**
@@ -14926,6 +16734,29 @@ public final class Client {
     }
 
     /**
+     * StartCheckoutArgsCaptureChoice is the closed set of legal values for "capture".
+     */
+    public enum StartCheckoutArgsCaptureChoice {
+        TRUE(true),
+        FALSE(false);
+
+        private final Boolean wireValue;
+
+        StartCheckoutArgsCaptureChoice(Boolean wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public Boolean toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static StartCheckoutArgsCaptureChoice fromWireValue(Boolean wireValue) {
+            for (StartCheckoutArgsCaptureChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
      * StartCheckoutArgs holds the arguments for the start-checkout endpoint.
      */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -14946,6 +16777,12 @@ public final class Client {
          * Overrides who bears installment interest for this checkout. When omitted, the merchant's configured default is used.
          */
         @Nullable StartCheckoutArgsInterestBearerChoice interestBearer,
+        /**
+         * If false, supported card payments are authorized without capture, so you can
+         * capture them later with `capture-payment`. Installments and other payment
+         * methods that do not support authorization are always captured. Defaults to true.
+         */
+        @Nullable StartCheckoutArgsCaptureChoice capture,
         /**
          * The URL where we'll redirect your customer after they complete the
          * payment flow. Should be a page that can handle both successful and
@@ -14993,6 +16830,7 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("amount") String amount,
             @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
             @com.fasterxml.jackson.annotation.JsonProperty("interest_bearer") StartCheckoutArgsInterestBearerChoice interestBearer,
+            @com.fasterxml.jackson.annotation.JsonProperty("capture") StartCheckoutArgsCaptureChoice capture,
             @com.fasterxml.jackson.annotation.JsonProperty("return_url") String returnUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("external_id") String externalId,
             @com.fasterxml.jackson.annotation.JsonProperty("customer_id") String customerId,
@@ -15004,6 +16842,7 @@ public final class Client {
             this.amount = amount;
             this.currency = currency;
             this.interestBearer = interestBearer;
+            this.capture = capture;
             this.returnUrl = returnUrl;
             this.externalId = externalId;
             this.customerId = customerId;
@@ -15081,6 +16920,10 @@ public final class Client {
          */
         @Nullable String externalId,
         /**
+         * Whether the payment from this checkout is captured automatically. Installments and other payment methods that do not support authorization are always captured.
+         */
+        boolean capture,
+        /**
          * The URL where the customer will be redirected to make payment
          */
         String redirectUrl,
@@ -15101,6 +16944,7 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("customer_mobile") String customerMobile,
             @com.fasterxml.jackson.annotation.JsonProperty("customer_name") String customerName,
             @com.fasterxml.jackson.annotation.JsonProperty("external_id") String externalId,
+            @com.fasterxml.jackson.annotation.JsonProperty("capture") boolean capture,
             @com.fasterxml.jackson.annotation.JsonProperty("redirect_url") String redirectUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("payment_id") String paymentId
         ) {
@@ -15114,6 +16958,7 @@ public final class Client {
             this.customerMobile = customerMobile;
             this.customerName = customerName;
             this.externalId = externalId;
+            this.capture = capture;
             this.redirectUrl = redirectUrl;
             this.paymentId = paymentId;
         }
@@ -16047,7 +17892,7 @@ public final class Client {
          */
         @Nullable String contactEmail,
         /**
-         * The new mobile number for the contact. Optional but must be unique if provided. Dashes and spaces are accepted and will be stripped automatically.
+         * The new mobile number for the contact. Optional but must be unique if provided. Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters.
          */
         @Nullable String contactMobile,
         /**
@@ -16072,6 +17917,390 @@ public final class Client {
             this.contactMobile = contactMobile;
             this.contactName = contactName;
             this.favorite = favorite;
+        }
+    }
+
+    /**
+     * UpdateContactInvoiceArgs holds the arguments for the update-contact-invoice endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record UpdateContactInvoiceArgs(
+        /**
+         * The ID of the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The currency for the invoice. Supported currencies: THB, USD.
+         */
+        @Nullable String currency,
+        /**
+         * The manual invoice number. Must be unique per merchant.
+         */
+        @Nullable String number,
+        /**
+         * The due date in YYYY-MM-DD format.
+         */
+        @Nullable String dueDate,
+        /**
+         * Array of adjustments: { label: string, percentage: float, behavior: 'add'|'deduct' }
+         */
+        @Nullable List<Object> adjustments,
+        /**
+         * Complete replacement tax configuration: { type: 'VAT'|'WHT', rate: number }. VAT is added and WHT is deducted; both are non-inclusive.
+         */
+        @Nullable List<Object> taxes,
+        /**
+         * Whether to send the invoice automatically upon finalization.
+         */
+        @Nullable Boolean autoSend
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public UpdateContactInvoiceArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<Object> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<Object> taxes,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") Boolean autoSend
+        ) {
+            this.invoiceId = invoiceId;
+            this.currency = currency;
+            this.number = number;
+            this.dueDate = dueDate;
+            this.adjustments = adjustments;
+            this.taxes = taxes;
+            this.autoSend = autoSend;
+        }
+    }
+
+    /**
+     * UpdateContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum UpdateContactInvoiceResultStatusChoice {
+        PENDING("pending"),
+        DUE("due"),
+        PAID("paid"),
+        CANCELLED("cancelled");
+
+        private final String wireValue;
+
+        UpdateContactInvoiceResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static UpdateContactInvoiceResultStatusChoice fromWireValue(String wireValue) {
+            for (UpdateContactInvoiceResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * UpdateContactInvoiceResult is the result of the update-contact-invoice endpoint.
+     */
+    public record UpdateContactInvoiceResult(
+        /**
+         * The unique identifier for the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the contact associated with this invoice.
+         */
+        String contactId,
+        /**
+         * The manual invoice number.
+         */
+        @Nullable String number,
+        /**
+         * The current status of the invoice.
+         */
+        UpdateContactInvoiceResultStatusChoice status,
+        /**
+         * The 3-letter ISO currency code (e.g., 'THB').
+         */
+        String currency,
+        /**
+         * The date when the invoice is due in ISO 8601 format.
+         */
+        @Nullable String dueDate,
+        /**
+         * The sum of all line items before adjustments and taxes, in subunits.
+         */
+        double subtotal,
+        /**
+         * The amount after sequential adjustments but before parallel taxes, in subunits.
+         */
+        double amountBeforeVat,
+        /**
+         * The total amount to be paid, in subunits.
+         */
+        double amount,
+        /**
+         * The sequential adjustments applied to the subtotal.
+         */
+        List<AdjustmentAttributes> adjustments,
+        /**
+         * The snapshotted billing address (available after finalization).
+         */
+        @Nullable Map<String, Object> billingAddress,
+        /**
+         * The token for the hosted invoice page (available after finalization).
+         */
+        @Nullable String invoiceLinkToken,
+        /**
+         * Whether to automatically send the invoice upon finalization.
+         */
+        boolean autoSend,
+        /**
+         * When the invoice was last sent (Unix timestamp).
+         */
+        @Nullable Double lastSentAt,
+        /**
+         * How many times the invoice has been sent.
+         */
+        double sentCount,
+        /**
+         * The creation timestamp (Unix timestamp).
+         */
+        double createdAt,
+        /**
+         * The line items associated with this invoice.
+         */
+        List<ContactInvoiceLineAttributes> lines,
+        /**
+         * The parallel taxes applied to this invoice.
+         */
+        List<ContactInvoiceTaxAttributes> taxes
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public UpdateContactInvoiceResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") UpdateContactInvoiceResultStatusChoice status,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("subtotal") double subtotal,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_before_vat") double amountBeforeVat,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<AdjustmentAttributes> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("billing_address") Map<String, Object> billingAddress,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_link_token") String invoiceLinkToken,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") boolean autoSend,
+            @com.fasterxml.jackson.annotation.JsonProperty("last_sent_at") Double lastSentAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("sent_count") double sentCount,
+            @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("lines") List<ContactInvoiceLineAttributes> lines,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<ContactInvoiceTaxAttributes> taxes
+        ) {
+            this.invoiceId = invoiceId;
+            this.contactId = contactId;
+            this.number = number;
+            this.status = status;
+            this.currency = currency;
+            this.dueDate = dueDate;
+            this.subtotal = subtotal;
+            this.amountBeforeVat = amountBeforeVat;
+            this.amount = amount;
+            this.adjustments = adjustments;
+            this.billingAddress = billingAddress;
+            this.invoiceLinkToken = invoiceLinkToken;
+            this.autoSend = autoSend;
+            this.lastSentAt = lastSentAt;
+            this.sentCount = sentCount;
+            this.createdAt = createdAt;
+            this.lines = lines;
+            this.taxes = taxes;
+        }
+    }
+
+    /**
+     * UpdateContactInvoiceLineArgs holds the arguments for the update-contact-invoice-line endpoint.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record UpdateContactInvoiceLineArgs(
+        /**
+         * The ID of the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the line item to update.
+         */
+        String invoiceLineId,
+        /**
+         * Description of the item or service.
+         */
+        @Nullable String description,
+        /**
+         * Quantity of the item.
+         */
+        @Nullable Double quantity,
+        /**
+         * Unit price in subunits.
+         */
+        @Nullable Double unitPrice
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public UpdateContactInvoiceLineArgs(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_line_id") String invoiceLineId,
+            @com.fasterxml.jackson.annotation.JsonProperty("description") String description,
+            @com.fasterxml.jackson.annotation.JsonProperty("quantity") Double quantity,
+            @com.fasterxml.jackson.annotation.JsonProperty("unit_price") Double unitPrice
+        ) {
+            this.invoiceId = invoiceId;
+            this.invoiceLineId = invoiceLineId;
+            this.description = description;
+            this.quantity = quantity;
+            this.unitPrice = unitPrice;
+        }
+    }
+
+    /**
+     * UpdateContactInvoiceLineResultStatusChoice is the closed set of legal values for "status".
+     */
+    public enum UpdateContactInvoiceLineResultStatusChoice {
+        PENDING("pending"),
+        DUE("due"),
+        PAID("paid"),
+        CANCELLED("cancelled");
+
+        private final String wireValue;
+
+        UpdateContactInvoiceLineResultStatusChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static UpdateContactInvoiceLineResultStatusChoice fromWireValue(String wireValue) {
+            for (UpdateContactInvoiceLineResultStatusChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
+     * UpdateContactInvoiceLineResult is the result of the update-contact-invoice-line endpoint.
+     */
+    public record UpdateContactInvoiceLineResult(
+        /**
+         * The unique identifier for the contact invoice.
+         */
+        String invoiceId,
+        /**
+         * The ID of the contact associated with this invoice.
+         */
+        String contactId,
+        /**
+         * The manual invoice number.
+         */
+        @Nullable String number,
+        /**
+         * The current status of the invoice.
+         */
+        UpdateContactInvoiceLineResultStatusChoice status,
+        /**
+         * The 3-letter ISO currency code (e.g., 'THB').
+         */
+        String currency,
+        /**
+         * The date when the invoice is due in ISO 8601 format.
+         */
+        @Nullable String dueDate,
+        /**
+         * The sum of all line items before adjustments and taxes, in subunits.
+         */
+        double subtotal,
+        /**
+         * The amount after sequential adjustments but before parallel taxes, in subunits.
+         */
+        double amountBeforeVat,
+        /**
+         * The total amount to be paid, in subunits.
+         */
+        double amount,
+        /**
+         * The sequential adjustments applied to the subtotal.
+         */
+        List<AdjustmentAttributes> adjustments,
+        /**
+         * The snapshotted billing address (available after finalization).
+         */
+        @Nullable Map<String, Object> billingAddress,
+        /**
+         * The token for the hosted invoice page (available after finalization).
+         */
+        @Nullable String invoiceLinkToken,
+        /**
+         * Whether to automatically send the invoice upon finalization.
+         */
+        boolean autoSend,
+        /**
+         * When the invoice was last sent (Unix timestamp).
+         */
+        @Nullable Double lastSentAt,
+        /**
+         * How many times the invoice has been sent.
+         */
+        double sentCount,
+        /**
+         * The creation timestamp (Unix timestamp).
+         */
+        double createdAt,
+        /**
+         * The line items associated with this invoice.
+         */
+        List<ContactInvoiceLineAttributes> lines,
+        /**
+         * The parallel taxes applied to this invoice.
+         */
+        List<ContactInvoiceTaxAttributes> taxes
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public UpdateContactInvoiceLineResult(
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_id") String invoiceId,
+            @com.fasterxml.jackson.annotation.JsonProperty("contact_id") String contactId,
+            @com.fasterxml.jackson.annotation.JsonProperty("number") String number,
+            @com.fasterxml.jackson.annotation.JsonProperty("status") UpdateContactInvoiceLineResultStatusChoice status,
+            @com.fasterxml.jackson.annotation.JsonProperty("currency") String currency,
+            @com.fasterxml.jackson.annotation.JsonProperty("due_date") String dueDate,
+            @com.fasterxml.jackson.annotation.JsonProperty("subtotal") double subtotal,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount_before_vat") double amountBeforeVat,
+            @com.fasterxml.jackson.annotation.JsonProperty("amount") double amount,
+            @com.fasterxml.jackson.annotation.JsonProperty("adjustments") List<AdjustmentAttributes> adjustments,
+            @com.fasterxml.jackson.annotation.JsonProperty("billing_address") Map<String, Object> billingAddress,
+            @com.fasterxml.jackson.annotation.JsonProperty("invoice_link_token") String invoiceLinkToken,
+            @com.fasterxml.jackson.annotation.JsonProperty("auto_send") boolean autoSend,
+            @com.fasterxml.jackson.annotation.JsonProperty("last_sent_at") Double lastSentAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("sent_count") double sentCount,
+            @com.fasterxml.jackson.annotation.JsonProperty("created_at") double createdAt,
+            @com.fasterxml.jackson.annotation.JsonProperty("lines") List<ContactInvoiceLineAttributes> lines,
+            @com.fasterxml.jackson.annotation.JsonProperty("taxes") List<ContactInvoiceTaxAttributes> taxes
+        ) {
+            this.invoiceId = invoiceId;
+            this.contactId = contactId;
+            this.number = number;
+            this.status = status;
+            this.currency = currency;
+            this.dueDate = dueDate;
+            this.subtotal = subtotal;
+            this.amountBeforeVat = amountBeforeVat;
+            this.amount = amount;
+            this.adjustments = adjustments;
+            this.billingAddress = billingAddress;
+            this.invoiceLinkToken = invoiceLinkToken;
+            this.autoSend = autoSend;
+            this.lastSentAt = lastSentAt;
+            this.sentCount = sentCount;
+            this.createdAt = createdAt;
+            this.lines = lines;
+            this.taxes = taxes;
         }
     }
 
@@ -16304,15 +18533,25 @@ public final class Client {
         /**
          * The new descriptive name for the key. Choose a name that clearly identifies the key's purpose and usage context.
          */
-        String name
+        String name,
+        /**
+         * The complete list of IPv4 CIDR ranges (e.g. `203.0.113.0/24`, or a single address such as
+         * `198.51.100.7`, which is treated as `/32`) the key may be used from. Up to 10 ranges are allowed.
+         * You can pass an array or a comma-separated string (e.g. `203.0.113.0/24,198.51.100.7`).
+         * IPv6 is not supported. Replaces the existing list; an empty array removes the restriction. If omitted,
+         * the existing list is unchanged.
+         */
+        @Nullable List<Object> ipAllowlist
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public UpdateKeyArgs(
             @com.fasterxml.jackson.annotation.JsonProperty("key_id") String keyId,
-            @com.fasterxml.jackson.annotation.JsonProperty("name") String name
+            @com.fasterxml.jackson.annotation.JsonProperty("name") String name,
+            @com.fasterxml.jackson.annotation.JsonProperty("ip_allowlist") List<Object> ipAllowlist
         ) {
             this.keyId = keyId;
             this.name = name;
+            this.ipAllowlist = ipAllowlist;
         }
     }
 
@@ -17142,6 +19381,68 @@ public final class Client {
     }
 
     /**
+     * ListContactInvoicesPage is a page of results, wrapping the real org.webfunction.Page
+     * with item-level typing on getItems() that the real type can't provide by
+     * itself (its own getItems() returns List<Object>).
+     */
+    public static final class ListContactInvoicesPage {
+        private final org.webfunction.Page raw;
+
+        private ListContactInvoicesPage(org.webfunction.Page raw) {
+            this.raw = raw;
+        }
+
+        /**
+         * Decodes this page's items into their typed shape.
+         */
+        public List<Object> getItems() {
+            return decodeResult(raw.getItems(), new TypeReference<List<Object>>() {});
+        }
+
+        public boolean hasNext() { return raw.hasNext(); }
+        public boolean hasPrevious() { return raw.hasPrevious(); }
+
+        public Optional<ListContactInvoicesPage> nextPage() {
+            return raw.nextPage().map(ListContactInvoicesPage::new);
+        }
+
+        public Optional<ListContactInvoicesPage> previousPage() {
+            return raw.previousPage().map(ListContactInvoicesPage::new);
+        }
+    }
+
+    /**
+     * ListContactInvoicesByContactPage is a page of results, wrapping the real org.webfunction.Page
+     * with item-level typing on getItems() that the real type can't provide by
+     * itself (its own getItems() returns List<Object>).
+     */
+    public static final class ListContactInvoicesByContactPage {
+        private final org.webfunction.Page raw;
+
+        private ListContactInvoicesByContactPage(org.webfunction.Page raw) {
+            this.raw = raw;
+        }
+
+        /**
+         * Decodes this page's items into their typed shape.
+         */
+        public List<Object> getItems() {
+            return decodeResult(raw.getItems(), new TypeReference<List<Object>>() {});
+        }
+
+        public boolean hasNext() { return raw.hasNext(); }
+        public boolean hasPrevious() { return raw.hasPrevious(); }
+
+        public Optional<ListContactInvoicesByContactPage> nextPage() {
+            return raw.nextPage().map(ListContactInvoicesByContactPage::new);
+        }
+
+        public Optional<ListContactInvoicesByContactPage> previousPage() {
+            return raw.previousPage().map(ListContactInvoicesByContactPage::new);
+        }
+    }
+
+    /**
      * ListContactsPage is a page of results, wrapping the real org.webfunction.Page
      * with item-level typing on getItems() that the real type can't provide by
      * itself (its own getItems() returns List<Object>).
@@ -17838,6 +20139,41 @@ public final class Client {
     }
 
     /**
+     * ## Add contact invoice
+     *
+     * Creates a new draft contact invoice. The invoice starts in `pending` state.
+     * Adjustments and supported taxes can be configured when the invoice is created.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact was not found.
+     *
+     * @throws org.webfunction.BadRequestException with code "VALIDATION_ERROR" - Validation failed for the provided attributes.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public AddContactInvoiceResult addContactInvoice(AddContactInvoiceArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("add-contact-invoice", argsMap);
+        return decodeResult(result, new TypeReference<AddContactInvoiceResult>() {});
+    }
+
+    /**
+     * ## Add contact invoice line
+     *
+     * Adds a new line item to a pending contact invoice.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact invoice was not found.
+     *
+     * @throws org.webfunction.BadRequestException with code "FORBIDDEN" - The invoice is locked and cannot be modified.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public AddContactInvoiceLineResult addContactInvoiceLine(AddContactInvoiceLineArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("add-contact-invoice-line", argsMap);
+        return decodeResult(result, new TypeReference<AddContactInvoiceLineResult>() {});
+    }
+
+    /**
      * ## Add a key person
      *
      * Add a key person to your business merchant account. Key people are individuals
@@ -17880,6 +20216,8 @@ public final class Client {
      *
      * Create a new payment link that can be shared with customers to collect payments.
      * A payment link is a unique URL that redirects customers to a hosted checkout page.
+     *
+     * By default the merchant sets the amount. Pass `amount_type: customer_entered` to let the customer enter it on the checkout page instead.
      *
      * If no `installation_*` attributes are provided, the merchant's default link installation will be used.
      * If any `installation_*` attributes (like `installation_email_capture`) are provided,
@@ -18282,6 +20620,21 @@ public final class Client {
     }
 
     /**
+     * ## Duplicate contact invoice
+     *
+     * Creates a new pending copy of an existing contact invoice. The number and delivery history are cleared.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact invoice was not found.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public DuplicateContactInvoiceResult duplicateContactInvoice(DuplicateContactInvoiceArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("duplicate-contact-invoice", argsMap);
+        return decodeResult(result, new TypeReference<DuplicateContactInvoiceResult>() {});
+    }
+
+    /**
      * ## Enable an SDK installation
      *
      * Re-enable a previously disabled SDK installation. Once enabled, the installation
@@ -18567,6 +20920,24 @@ public final class Client {
     }
 
     /**
+     * ## Finalize contact invoice
+     *
+     * Finalizes a pending contact invoice, transitioning its status to `due`.
+     * This action snapshots the billing address, generates a secure link, and locks the invoice.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact invoice was not found.
+     *
+     * @throws org.webfunction.BadRequestException with code "VALIDATION_ERROR" - Finalization failed (e.g., missing invoice number or amount below minimum).
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public FinalizeContactInvoiceResult finalizeContactInvoice(FinalizeContactInvoiceArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("finalize-contact-invoice", argsMap);
+        return decodeResult(result, new TypeReference<FinalizeContactInvoiceResult>() {});
+    }
+
+    /**
      * ## Find bank account
      *
      * Retrieves details about a specific bank account. The `bank_account_id` can be either the internal
@@ -18590,7 +20961,7 @@ public final class Client {
      *
      * Retrieve a batch by ID, including its current status, any prepare or processing error,
      * the preview download URL when prepare has completed, and the result download URL when
-     * processing has completed. `awaiting_authorization` is true when any payout in the batch is still requested.
+     * processing has completed. `awaiting_authorization` is true when any payout in the batch is still requested, and `authorization_status` says whether the batch's payouts are requested, approved or rejected.
      *
      * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The batch was not found.
      * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
@@ -18644,6 +21015,21 @@ public final class Client {
         Map<String, Object> argsMap = toArgsMap(args);
         Object result = raw.call("find-communication-delivery", argsMap);
         return decodeResult(result, new TypeReference<FindCommunicationDeliveryResult>() {});
+    }
+
+    /**
+     * ## Find contact invoice
+     *
+     * Retrieves a single contact invoice by its UID, including all line items and taxes.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact invoice was not found.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public FindContactInvoiceResult findContactInvoice(FindContactInvoiceArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("find-contact-invoice", argsMap);
+        return decodeResult(result, new TypeReference<FindContactInvoiceResult>() {});
     }
 
     /**
@@ -19103,7 +21489,7 @@ public final class Client {
      *
      * Returns a paginated list of batches for the authenticated merchant, newest first.
      * A caller only receives batch types their permissions allow.
-     * `awaiting_authorization` is true when any payout in the batch is still requested.
+     * `awaiting_authorization` is true when any payout in the batch is still requested, and `authorization_status` says whether the batch's payouts are requested, approved or rejected.
      *
      * Optionally filter by `type` to return only batches of that kind (for example `PAYMENT_LINK`).
      * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
@@ -19138,6 +21524,47 @@ public final class Client {
         Map<String, Object> argsMap = Map.of();
         Object result = raw.call("list-communication-channels", argsMap);
         return decodeResult(result, new TypeReference<List<CommunicationChannelAttributes>>() {});
+    }
+
+    /**
+     * ## List contact invoices
+     *
+     * Lists all contact invoices for the current merchant, ordered by creation date (newest first).
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public ListContactInvoicesPage listContactInvoices() {
+        return listContactInvoices(null);
+    }
+
+    /**
+     * @param args optional - pass null or an instance of ListContactInvoicesArgs.
+     */
+    public ListContactInvoicesPage listContactInvoices(@Nullable ListContactInvoicesArgs args) {
+        Map<String, Object> argsMap = args == null ? Map.of() : toArgsMap(args);
+        Object result = raw.call("list-contact-invoices", argsMap);
+        if (!(result instanceof org.webfunction.Page page)) {
+            throw new IllegalStateException("unexpected result type " + (result == null ? "null" : result.getClass()) + " for paginated endpoint");
+        }
+        return new ListContactInvoicesPage(page);
+    }
+
+    /**
+     * ## List contact invoices by contact
+     *
+     * Lists all contact invoices for a specific contact, ordered by creation date (newest first).
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact was not found.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public ListContactInvoicesByContactPage listContactInvoicesByContact(ListContactInvoicesByContactArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("list-contact-invoices-by-contact", argsMap);
+        if (!(result instanceof org.webfunction.Page page)) {
+            throw new IllegalStateException("unexpected result type " + (result == null ? "null" : result.getClass()) + " for paginated endpoint");
+        }
+        return new ListContactInvoicesByContactPage(page);
     }
 
     /**
@@ -19967,6 +22394,40 @@ public final class Client {
     }
 
     /**
+     * ## Remove contact invoice
+     *
+     * Deletes a pending contact invoice. If the invoice is not in `pending` state, it cannot be deleted.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact invoice was not found.
+     *
+     * @throws org.webfunction.BadRequestException with code "FORBIDDEN" - The contact invoice is not in pending state and cannot be deleted.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public boolean removeContactInvoice(RemoveContactInvoiceArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("remove-contact-invoice", argsMap);
+        return decodeResult(result, new TypeReference<Boolean>() {});
+    }
+
+    /**
+     * ## Remove contact invoice line
+     *
+     * Removes a line item from a pending contact invoice.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact invoice or line item was not found.
+     *
+     * @throws org.webfunction.BadRequestException with code "FORBIDDEN" - The invoice is locked and cannot be modified.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public RemoveContactInvoiceLineResult removeContactInvoiceLine(RemoveContactInvoiceLineArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("remove-contact-invoice-line", argsMap);
+        return decodeResult(result, new TypeReference<RemoveContactInvoiceLineResult>() {});
+    }
+
+    /**
      * ## Remove from metadata set
      *
      * Removes an item from a metadata set. A metadata set is an array of unique values. This endpoint
@@ -20137,6 +22598,32 @@ public final class Client {
     }
 
     /**
+     * ## Request a communication channel
+     *
+     * Requests a custom email sender for this merchant. The channel starts with status
+     * `pending_setup` and cannot send until Reservepay confirms the setup. Once confirmed,
+     * it is active alongside the default Reservepay sender, and either can be used to send.
+     *
+     * A merchant has one custom email sender. Once it is requested, the address can only
+     * be changed through support, including while the channel is `pending_setup`.
+     *
+     * Only email senders can be requested. SMS channels are set up through support.
+     *
+     * Only live merchants can request a custom email sender. Test merchants send with
+     * the Reservepay default sender.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_ALLOWED" - Custom email senders can only be requested by live merchants. This error occurs
+     * when the authenticated merchant is a test merchant.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public RequestCommunicationChannelResult requestCommunicationChannel(RequestCommunicationChannelArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("request-communication-channel", argsMap);
+        return decodeResult(result, new TypeReference<RequestCommunicationChannelResult>() {});
+    }
+
+    /**
      * ## Request a payment
      *
      * Start a card payment directly from your server without requiring customer
@@ -20175,6 +22662,23 @@ public final class Client {
         Map<String, Object> argsMap = toArgsMap(args);
         Object result = raw.call("request-payment", argsMap);
         return decodeResult(result, new TypeReference<String>() {});
+    }
+
+    /**
+     * ## Resend contact invoice
+     *
+     * Manually triggers a resend of the contact invoice. This updates the `sent_count` and `last_sent_at` timestamp.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact invoice was not found.
+     *
+     * @throws org.webfunction.BadRequestException with code "FORBIDDEN" - Only finalized (due) or paid invoices can be sent.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public ResendContactInvoiceResult resendContactInvoice(ResendContactInvoiceArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("resend-contact-invoice", argsMap);
+        return decodeResult(result, new TypeReference<ResendContactInvoiceResult>() {});
     }
 
     /**
@@ -20795,7 +23299,7 @@ public final class Client {
      * @throws org.webfunction.BadRequestException with code "INSUFFICIENT_BALANCE" - The merchant does not have sufficient balance to complete this payout.
      * The requested amount exceeds the available balance in the merchant's account.
      *
-     * @throws org.webfunction.BadRequestException with code "INVALID_MOBILE_NUMBER" - The mobile number must be a valid local number (e.g. 0812223333) or E.164 number (e.g. +66812223333).
+     * @throws org.webfunction.BadRequestException with code "INVALID_MOBILE_NUMBER" - The mobile number is invalid. It must contain digits, and be a valid local number (e.g. 0812223333) or E.164 number (e.g. +66812223333).
      *
      * @throws org.webfunction.BadRequestException with code "INVALID_NATIONAL_ID" - The national ID must be exactly 13 digits.
      *
@@ -21284,6 +23788,43 @@ public final class Client {
     }
 
     /**
+     * ## Update contact invoice
+     *
+     * Updates the header attributes of a pending contact invoice.
+     * If the invoice is already finalized (status is not `pending`), this service will raise an error.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact invoice was not found.
+     *
+     * @throws org.webfunction.BadRequestException with code "FORBIDDEN" - The contact invoice is not in pending state and cannot be modified.
+     *
+     * @throws org.webfunction.BadRequestException with code "VALIDATION_ERROR" - Validation failed for the provided attributes.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public UpdateContactInvoiceResult updateContactInvoice(UpdateContactInvoiceArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("update-contact-invoice", argsMap);
+        return decodeResult(result, new TypeReference<UpdateContactInvoiceResult>() {});
+    }
+
+    /**
+     * ## Update contact invoice line
+     *
+     * Updates an existing line item in a pending contact invoice.
+     *
+     * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The contact invoice or line item was not found.
+     *
+     * @throws org.webfunction.BadRequestException with code "FORBIDDEN" - The invoice is locked and cannot be modified.
+     * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
+     * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
+     */
+    public UpdateContactInvoiceLineResult updateContactInvoiceLine(UpdateContactInvoiceLineArgs args) {
+        Map<String, Object> argsMap = toArgsMap(args);
+        Object result = raw.call("update-contact-invoice-line", argsMap);
+        return decodeResult(result, new TypeReference<UpdateContactInvoiceLineResult>() {});
+    }
+
+    /**
      * ## Update individual details
      *
      * Updates personal and contact information for an individual merchant account during the onboarding process.
@@ -21327,12 +23868,20 @@ public final class Client {
     /**
      * ## Update an API key
      *
-     * Update the name of an existing API key for your merchant account. This allows you to change the descriptive
-     * name that helps identify the key's purpose.
+     * Update the name and, optionally, the IP allowlist of an existing API key for your merchant account.
+     * The name is a descriptive label that helps identify the key's purpose.
      *
-     * The key's actual value and functionality remain unchanged - only the display name is modified.
+     * The key's actual value and permissions remain unchanged. If you supply `ip_allowlist`, it replaces the
+     * key's current list of allowed IPv4 CIDR ranges, so you can use it to add, edit or remove ranges. Send an
+     * empty array to remove the restriction entirely. If you omit `ip_allowlist`, the current list is left
+     * untouched. Once a key has an allowlist, requests made with it from any other IP address are rejected.
+     *
+     * Changing `ip_allowlist` is a sensitive operation and requires an authenticated user session. Requests authenticated with an API key can still rename a key, but are rejected with
+     * `FORBIDDEN` if they supply `ip_allowlist`.
      *
      * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - This error occurs when no active API key with the provided ID exists in your merchant account.
+     *
+     * @throws org.webfunction.BadRequestException with code "FORBIDDEN" - This error occurs when `ip_allowlist` is supplied on a request authenticated with an API key rather than a user session.
      * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
      * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
      */
