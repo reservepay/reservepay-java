@@ -3406,7 +3406,7 @@ public final class Client {
          */
         @Nullable String paymentMethod,
         /**
-         * Filter by payment method category, as configured for each payment method. Returns payments from any payment method in that category. Must match the category exactly, including case. Examples: 'mobile_banking', 'wallet'
+         * Filter by payment method category, as configured for each payment method. Returns payments from any payment method in that category. Must match the category exactly, including case. The 'wallet' wildcard matches all payment methods in the 'ewallet_app' and 'scan_to_pay' categories except 'promptpay'. Examples: 'mobile_banking', 'wallet'
          */
         @Nullable String paymentMethodCategory,
         /**
@@ -23497,7 +23497,7 @@ public final class Client {
      *
      * @throws org.webfunction.BadRequestException with code "NOT_FOUND" - The terminal could not be found.
      *
-     * @throws org.webfunction.BadRequestException with code "INVALID_ARGUMENT" - The payment method is not allowed or the amount is invalid.
+     * @throws org.webfunction.BadRequestException with code "INVALID_ARGUMENT" - The payment method or capture value is not allowed, or the amount is invalid.
      *
      * @throws org.webfunction.BadRequestException with code "NO_INSTALLATION" - The terminal is not properly configured with an installation.
      *

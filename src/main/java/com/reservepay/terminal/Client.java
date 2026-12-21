@@ -240,6 +240,14 @@ public final class Client {
          */
         List<String> requiredFields,
         /**
+         * The lowest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no minimum. `select-payment-method` rejects a lower amount, so disable the payment method when the payment amount is below it.
+         */
+        @Nullable Double minAmount,
+        /**
+         * The highest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no maximum. `select-payment-method` rejects a higher amount, so disable the payment method when the payment amount is above it.
+         */
+        @Nullable Double maxAmount,
+        /**
          * The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
          */
         List<BankAttributes> banks
@@ -252,6 +260,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("category") String category,
             @com.fasterxml.jackson.annotation.JsonProperty("requires_address") boolean requiresAddress,
             @com.fasterxml.jackson.annotation.JsonProperty("required_fields") List<String> requiredFields,
+            @com.fasterxml.jackson.annotation.JsonProperty("min_amount") Double minAmount,
+            @com.fasterxml.jackson.annotation.JsonProperty("max_amount") Double maxAmount,
             @com.fasterxml.jackson.annotation.JsonProperty("banks") List<BankAttributes> banks
         ) {
             this.name = name;
@@ -260,6 +270,8 @@ public final class Client {
             this.category = category;
             this.requiresAddress = requiresAddress;
             this.requiredFields = requiredFields;
+            this.minAmount = minAmount;
+            this.maxAmount = maxAmount;
             this.banks = banks;
         }
     }
@@ -525,6 +537,29 @@ public final class Client {
     }
 
     /**
+     * RetrieveInstallationSettingsResultTerminalCapabilitiesChoice is the closed set of legal values for "terminal_capabilities".
+     */
+    public enum RetrieveInstallationSettingsResultTerminalCapabilitiesChoice {
+        CAPTURE("capture"),
+        AUTHORIZE("authorize");
+
+        private final String wireValue;
+
+        RetrieveInstallationSettingsResultTerminalCapabilitiesChoice(String wireValue) { this.wireValue = wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonValue
+        public String toWireValue() { return wireValue; }
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static RetrieveInstallationSettingsResultTerminalCapabilitiesChoice fromWireValue(String wireValue) {
+            for (RetrieveInstallationSettingsResultTerminalCapabilitiesChoice v : values()) {
+                if (v.wireValue.equals(wireValue)) return v;
+            }
+            throw new IllegalArgumentException("unknown value: " + wireValue);
+        }
+    }
+
+    /**
      * RetrieveInstallationSettingsResult is the result of the retrieve-installation-settings endpoint.
      */
     public record RetrieveInstallationSettingsResult(
@@ -663,7 +698,11 @@ public final class Client {
         /**
          * Whether the terminal is in kiosk mode.
          */
-        boolean terminalKioskMode
+        boolean terminalKioskMode,
+        /**
+         * Which ways of taking Card Present payments the terminal should offer. `capture` authorizes and captures the payment at once: pass `capture` as true to `initiate-payment-flow`. `authorize` only holds the funds, to be captured later with `capture-payment`: pass `capture` as false. Empty when Card Present is not available on the installation.
+         */
+        List<RetrieveInstallationSettingsResultTerminalCapabilitiesChoice> terminalCapabilities
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public RetrieveInstallationSettingsResult(
@@ -700,7 +739,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("sidebar_image_url") String sidebarImageUrl,
             @com.fasterxml.jackson.annotation.JsonProperty("terminal_name") String terminalName,
             @com.fasterxml.jackson.annotation.JsonProperty("terminal_branch_name") String terminalBranchName,
-            @com.fasterxml.jackson.annotation.JsonProperty("terminal_kiosk_mode") boolean terminalKioskMode
+            @com.fasterxml.jackson.annotation.JsonProperty("terminal_kiosk_mode") boolean terminalKioskMode,
+            @com.fasterxml.jackson.annotation.JsonProperty("terminal_capabilities") List<RetrieveInstallationSettingsResultTerminalCapabilitiesChoice> terminalCapabilities
         ) {
             this.installationId = installationId;
             this.name = name;
@@ -736,6 +776,7 @@ public final class Client {
             this.terminalName = terminalName;
             this.terminalBranchName = terminalBranchName;
             this.terminalKioskMode = terminalKioskMode;
+            this.terminalCapabilities = terminalCapabilities;
         }
     }
 

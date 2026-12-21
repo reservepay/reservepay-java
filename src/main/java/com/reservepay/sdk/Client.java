@@ -558,6 +558,14 @@ public final class Client {
          */
         List<String> requiredFields,
         /**
+         * The lowest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no minimum. `select-payment-method` rejects a lower amount, so disable the payment method when the payment amount is below it.
+         */
+        @Nullable Double minAmount,
+        /**
+         * The highest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no maximum. `select-payment-method` rejects a higher amount, so disable the payment method when the payment amount is above it.
+         */
+        @Nullable Double maxAmount,
+        /**
          * The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
          */
         List<BankAttributes> banks
@@ -570,6 +578,8 @@ public final class Client {
             @com.fasterxml.jackson.annotation.JsonProperty("category") String category,
             @com.fasterxml.jackson.annotation.JsonProperty("requires_address") boolean requiresAddress,
             @com.fasterxml.jackson.annotation.JsonProperty("required_fields") List<String> requiredFields,
+            @com.fasterxml.jackson.annotation.JsonProperty("min_amount") Double minAmount,
+            @com.fasterxml.jackson.annotation.JsonProperty("max_amount") Double maxAmount,
             @com.fasterxml.jackson.annotation.JsonProperty("banks") List<BankAttributes> banks
         ) {
             this.name = name;
@@ -578,6 +588,8 @@ public final class Client {
             this.category = category;
             this.requiresAddress = requiresAddress;
             this.requiredFields = requiredFields;
+            this.minAmount = minAmount;
+            this.maxAmount = maxAmount;
             this.banks = banks;
         }
     }
@@ -2033,6 +2045,8 @@ public final class Client {
      * @throws org.webfunction.BadRequestException with code "NOT_ENABLED" - This installation is currently disabled.
      *
      * @throws org.webfunction.BadRequestException with code "INSTALLMENT_NOT_ELIGIBLE" - The installment plan you provided is not eligible for this payment, for example because the card, amount, or interest bearer does not match the plan, or the plan is no longer offered.
+     *
+     * @throws org.webfunction.BadRequestException with code "CARD_SCHEME_NOT_ALLOWED" - The card scheme of the provided token is not allowed for this payment method.
      * @throws org.webfunction.UnexpectedStatusCodeException if the server responds with a non-200/400 status
      * @throws org.webfunction.JsonParseException if the response body isn't valid JSON
      */
